@@ -8,7 +8,6 @@ from auth.database.models.user import UserDB
 
 @dataclass
 class User(AbstractModel):
-    id: int
     username: str
     handle: str  # Identifiant unique style @handle
     email: str
@@ -21,7 +20,6 @@ class User(AbstractModel):
     @classmethod
     def from_db(cls, user: UserDB):
         return User(
-            id=user.id,
             username=user.username,
             handle=user.handle,
             email=user.email,
