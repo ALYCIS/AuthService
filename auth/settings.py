@@ -1,0 +1,3 @@
+import os
+
+CONNECTION_STRING = os.getenv("DATABASE_URL", "sqlite:///./authentication_db_23_03_2025.db")

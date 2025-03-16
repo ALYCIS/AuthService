@@ -1,0 +1,34 @@
+[project]
+name = "auth"
+version = "0.1.0"
+description = "Manages user authentication"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "alembic>=1.15.1",
+    "autopep8>=2.3.2",
+    "fastapi[standard]>=0.115.11",
+    "flake8>=7.1.2",
+    "isort>=6.0.1",
+    "passlib>=1.7.4",
+    "prometheus-fastapi-instrumentator>=7.0.2",
+    "pycodestyle>=2.12.1",
+    "pydantic-settings>=2.8.1",
+    "pylint>=3.3.5",
+    "pytest>=8.3.5",
+    "pytest-cov>=6.0.0",
+    "python-jose>=3.4.0",
+    "python-json-logger>=3.3.0",
+    "sqlalchemy>=2.0.39",
+    "structlog>=25.2.0",
+    "tenacity>=9.0.0",
+    "tox>=4.24.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.5",
+]
+
+[tool.setuptools]
+packages = ["auth"]

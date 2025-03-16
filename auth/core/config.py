@@ -1,0 +1,116 @@
+import os
+from typing import List, ClassVar, Dict, Any
+from pydantic_settings import BaseSettings
+from pydantic import Field
+from functools import lru_cache
+
+
+class BackendSettings(BaseSettings):
+    # Définir DEBUG en premier
+    DEBUG: bool = Field(default=True, env="SQUAD_SYNC_DEBUG")  # Mode développement activé par défaut
+
+    # API Settings
+    PROJECT_NAME: str = "auth API"
+    VERSION: str = "1.0.0"
+    API_V1_STR: str = "/api/v1"
+    DESCRIPTION: str = "auth API - Une API pour la gestion des authentifications"
+    
+    # Security
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")
+    API_KEY: str = os.getenv("API_KEY", os.urandom(32).hex())
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 60
+    
+    # CORS
+    BACKEND_CORS_ORIGINS: List[str] = os.getenv("BACKEND_CORS_ORIGINS", "*").split(",")
+    
+    # Rate Limiting
+    RATE_LIMIT_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
+    
+    # Request Size Limits
+    MAX_BODY_SIZE: int = 1024 * 1024  # 1 MB
+    MAX_FILE_SIZE: int = 5 * 1024 * 1024  # 5 MB
+    
+    # Liste des endpoints qui ne nécessitent pas d'authentification
+    PUBLIC_ENDPOINTS: ClassVar[List[str]] = [
+        "/api/v1/health",  # Health check
+        "/api/v1/auth/token",   # Login pour obtenir un token
+        "/api/v1/auth/register", # Inscription
+        "/docs",           # Documentation Swagger
+        "/redoc",          # Documentation ReDoc
+        "/openapi.json",    # Schéma OpenAPI
+        "/api/v1/docs",    # Documentation Swagger (avec préfixe)
+        "/api/v1/redoc",   # Documentation ReDoc (avec préfixe)
+        "/api/v1/openapi.json", # Schéma OpenAPI (avec préfixe)
+        "/flutter_service_worker.js", # Service worker Flutter
+        "/assets/",        # Assets statiques Flutter
+        "/icons/",         # Icônes Flutter
+        "/favicon.ico",    # Favicon
+        "/manifest.json",  # Manifest PWA
+        "/.well-known/",   # Well-known files
+        "/static/"        # Autres fichiers statiques
+    ]
+
+    # Configuration des middlewares
+    MIDDLEWARE_CONFIG: ClassVar[List[Dict[str, Any]]] = [
+        {
+            "name": "request_logging",
+            "class": "request_logging_middleware",
+            "enabled": True,
+            "description": "Logger d'abord pour voir toutes les requêtes"
+        },
+        {
+            "name": "request_size",
+            "class": "request_size_middleware",
+            "enabled": True,
+            "description": "Vérifier la taille avant tout traitement"
+        },
+        {
+            "name": "rate_limit",
+            "class": "rate_limit_middleware",
+            "enabled": True,
+            "description": "Limiter le taux de requêtes"
+        },
+        {
+            "name": "security",
+            "class": "SecurityMiddleware",
+            "enabled": True,  # Désactivé temporairement
+            "description": "Appliquer les en-têtes de sécurité"
+        },
+        {
+            "name": "verify_token",
+            "class": "verify_token",
+            "enabled": True,
+            "description": "Vérifier l'authentification"
+        },
+        {
+            "name": "catch_exceptions",
+            "class": "catch_exceptions_middleware",
+            "enabled": True,
+            "description": "Attraper les exceptions en dernier"
+        }
+    ]
+
+    def configure_middleware(self) -> List[Dict[str, Any]]:
+        # En mode DEBUG, on peut désactiver certains middlewares
+        middleware_config = self.MIDDLEWARE_CONFIG.copy()
+        if self.DEBUG:
+            # Trouver et désactiver le rate limit en dev
+            for middleware in middleware_config:
+                if middleware["name"] == "rate_limit":
+                    middleware["enabled"] = False
+                    break
+        return middleware_config
+
+    class Config:
+        case_sensitive = True
+        env_file = ".env"
+        env_prefix = "APP_SOLUTIONS_"
+        validate_default = True
+
+@lru_cache()
+def get_settings() -> BackendSettings:
+    return BackendSettings()
+
+settings = get_settings()
