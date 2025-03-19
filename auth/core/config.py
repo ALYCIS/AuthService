@@ -17,7 +17,7 @@ class BackendSettings(BaseSettings):
     
     # Security
     SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")
-    API_KEY: str = os.getenv("API_KEY", os.urandom(32).hex())
+    API_KEY: str = os.getenv("API_KEY", "your-secret-key-here") #os.getenv("API_KEY", os.urandom(32).hex())
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 60
@@ -37,6 +37,11 @@ class BackendSettings(BaseSettings):
         "/api/v1/health",  # Health check
         "/api/v1/auth/token",   # Login pour obtenir un token
         "/api/v1/auth/register", # Inscription
+        "/api/v1/auth/google/",  # Tous les endpoints d'authentification Google
+        "/api/v1/auth/google/auth",  # Endpoint d'authentification Google
+        "/api/v1/auth/google/callback",  # Callback Google
+        "/api/v1/auth/google/token",  # Token Google
+        "/api/v1/auth/google/verify",  # Vérification token Google
         "/docs",           # Documentation Swagger
         "/redoc",          # Documentation ReDoc
         "/openapi.json",    # Schéma OpenAPI
@@ -49,7 +54,8 @@ class BackendSettings(BaseSettings):
         "/favicon.ico",    # Favicon
         "/manifest.json",  # Manifest PWA
         "/.well-known/",   # Well-known files
-        "/static/"        # Autres fichiers statiques
+        "/static/",        # Autres fichiers statiques
+        "/api/v1/gmail/send"  # Endpoint d'envoi d'email (utilise un token d'email)
     ]
 
     # Configuration des middlewares
@@ -108,6 +114,7 @@ class BackendSettings(BaseSettings):
         env_file = ".env"
         env_prefix = "APP_SOLUTIONS_"
         validate_default = True
+        extra = "ignore"
 
 @lru_cache()
 def get_settings() -> BackendSettings:

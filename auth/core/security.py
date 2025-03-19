@@ -49,7 +49,7 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         if not self.settings.DEBUG:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
             response.headers["Access-Control-Allow-Credentials"] = "true"
-            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE"
             
         # Protection contre le MIME-sniffing
         response.headers["X-Content-Type-Options"] = "nosniff"

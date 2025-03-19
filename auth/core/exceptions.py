@@ -51,7 +51,7 @@ class ApiError(HTTPException):
                 **self.payload
             )
         )
-        super().__init__(status_code=self.status_code, detail=error_response.dict())
+        super().__init__(status_code=self.status_code, detail=error_response.model_dump())
 
 
 class BadRequestError(ApiError):

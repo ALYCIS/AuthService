@@ -102,10 +102,12 @@ class AuthService:
             "is_superuser": is_superuser
         }
 
-    async def create_access_token(self, data: dict, expires_at: datetime) -> str:
+    async def create_access_token(self, data: dict, expires_at: Optional[datetime] = None) -> str:
         """Crée un nouveau token JWT"""
         to_encode = data.copy()
         # S'assurer que expires_at est en UTC
+        if expires_at is None:
+            expires_at = datetime.now(timezone.utc) + timedelta(minutes=self.__access_token_expire_minutes)
         if expires_at.tzinfo is None:
             expires_at = expires_at.replace(tzinfo=timezone.utc)
         to_encode.update({
@@ -144,12 +146,10 @@ class AuthService:
         try:
             payload = jwt.decode(token, self.__secret_key, algorithms=self.__algorithm)
             
-            # Vérifier l'expiration
             exp = payload.get("exp")
             if exp is None or datetime.fromtimestamp(exp, tz=timezone.utc) < datetime.now(timezone.utc):
                 return None
 
-            # Vérifier si l'utilisateur est actif
             try:
                 user = await self.db_service.get_user_by_username(payload.get("sub"))
             except NoResultFound:
@@ -158,7 +158,6 @@ class AuthService:
             if not await self.verify_invitation_code(invitation_code) and not user.is_active:
                 raise ForbiddenError("User is not active, may be active first or use another user")
 
-            # Pour les refresh tokens, vérifier qu'ils n'ont pas déjà été utilisés
             if payload.get("type") == "refresh":
                 jti = payload.get("jti")
                 if not jti:

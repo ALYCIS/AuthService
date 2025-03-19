@@ -1,4 +1,4 @@
-from datetime import datetime
+import datetime
 from sqlalchemy import Column, String, DateTime, Boolean
 from auth.database.models.base import Base
 
@@ -7,7 +7,7 @@ class InvitationCode(Base):
 
     code = Column(String(64), primary_key=True)
     is_superuser = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
     expires_at = Column(DateTime, nullable=False)
     used_at = Column(DateTime, nullable=True)
     created_by = Column(String, nullable=False)  # Username of the admin who created the code

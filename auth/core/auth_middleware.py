@@ -8,6 +8,14 @@ async def verify_token(request: Request, call_next):
     Middleware pour vérifier le token Bearer sur toutes les routes sauf les endpoints publics.
     """
     path = request.url.path
+    method = request.method
+    
+    # Autoriser toutes les requêtes OPTIONS (pour CORS)
+    if request.headers.get("Authorization", request.headers.get("Bearer")):
+        request.state.token_data = request.headers.get("Authorization", request.headers.get("Bearer"))
+
+    if method == "OPTIONS":
+        return await call_next(request)
     
     if any(path.startswith(public_path) for public_path in settings.PUBLIC_ENDPOINTS):
         return await call_next(request)

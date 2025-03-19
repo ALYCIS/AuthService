@@ -20,7 +20,7 @@ user_service = UserService()
 
 
 @router.get("/me", response_model=UserResponse)
-@handle_exceptions
+#@handle_exceptions
 async def read_users_me(request: Request, token: str = Depends(security)) -> UserResponse:
     """
     Obtient les informations de l'utilisateur à partir du token

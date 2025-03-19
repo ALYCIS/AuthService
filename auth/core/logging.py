@@ -1,9 +1,8 @@
 import logging
 import sys
-from typing import Any, Dict
 
 import structlog
-from pythonjsonlogger import jsonlogger
+from pythonjsonlogger import json
 
 def setup_logging(log_level: str = "INFO", json_logs: bool = True) -> None:
     """
@@ -32,7 +31,7 @@ def setup_logging(log_level: str = "INFO", json_logs: bool = True) -> None:
 
     if json_logs:
         # Configuration pour les logs JSON
-        formatter = jsonlogger.JsonFormatter(
+        formatter = json.JsonFormatter(
             "%(timestamp)s %(level)s %(name)s %(message)s"
         )
         handler = logging.StreamHandler()

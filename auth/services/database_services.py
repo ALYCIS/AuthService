@@ -78,7 +78,8 @@ class DbService(metaclass=Singleton):
         with self.squad_db.revoked_token as revoked_service:
             revoked_service.cleanup_expired()
 
-    async def create_user(self, username: str, email: str, handle: str, hashed_password: str, is_superuser: bool = False):
+    async def create_user(self, username: str, email: str, handle: str, hashed_password: str, is_superuser: bool = False,
+                          is_active: bool = True):
         """Crée un nouvel utilisateur"""
         with self.squad_db.user as user_service:
             db_user = user_service.create(
@@ -86,7 +87,8 @@ class DbService(metaclass=Singleton):
                 email=email,
                 handle=handle,
                 hashed_password=hashed_password,
-                is_superuser=is_superuser
+                is_superuser=is_superuser,
+                is_active=is_active
             )
             return User.from_db(db_user)
 

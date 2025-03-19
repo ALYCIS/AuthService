@@ -8,6 +8,7 @@ from auth.database.models.user import UserDB
 
 @dataclass
 class User(AbstractModel):
+    id : int
     username: str
     handle: str  # Identifiant unique style @handle
     email: str
@@ -16,16 +17,35 @@ class User(AbstractModel):
     is_superuser: bool
     created_at: datetime
     updated_at: Optional[datetime] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
 
     @classmethod
     def from_db(cls, user: UserDB):
         return User(
+            id=user.id,
             username=user.username,
             handle=user.handle,
             email=user.email,
+            first_name=user.first_name,
+            last_name=user.last_name,
             hashed_password=user.hashed_password,
             is_active=user.is_active,
             is_superuser=user.is_superuser,
             created_at=user.created_at,
             updated_at=user.updated_at
         )
+
+    def to_view(self):
+        return {
+            "username": self.username,
+            "handle": self.handle,
+            "email": self.email,
+            "first_name": self.first_name,
+            "last_name": self.last_name,
+            "is_active": self.is_active,
+            "is_superuser": self.is_superuser,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at
+        }
+

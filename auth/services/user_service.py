@@ -42,7 +42,7 @@ class UserService:
 
     async def get_current_user(self, username: str) -> UserResponse:
         """Get current user from token"""
-        return UserResponse.from_orm(
+        return UserResponse.model_validate(
             await self.db_service.get_user_by_username(username)
         )
 
@@ -55,18 +55,18 @@ class UserService:
             raise BadRequestError("Only superusers can update user status")
             
         # Mettre à jour l'utilisateur
-        return UserResponse.from_orm(
+        return UserResponse.model_validate(
             await self.db_service.update_user(user_id=user.id, **user_data.model_dump(exclude_none=True))
         )
 
     async def get_user_by_identifier(self, username_or_handle: str) -> UserResponse:
         """Get user by username or handle"""
         try:
-            return UserResponse.from_orm(
+            return UserResponse.model_validate(
                 await self.db_service.get_user_by_username(username_or_handle)
             )
         except NoResultFound:
-            return UserResponse.from_orm(
+            return UserResponse.model_validate(
                 await self.db_service.get_user_by_handle(username_or_handle)
             )
 
@@ -95,7 +95,7 @@ class UserService:
             filters["is_superuser"] = is_superuser
 
         users = await self.db_service.list_users(limit=limit, page=page, **filters)
-        return [UserResponse.from_orm(user) for user in users]
+        return [UserResponse.model_validate(user) for user in users]
 
     async def delete_user(self, user_id: int):
         await self.db_service.delete_user(user_id)

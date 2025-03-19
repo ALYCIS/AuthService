@@ -29,4 +29,5 @@ class UserInDB(UserBase):
 
 
 class UserResponse(UserInDB):
-    pass
+    class Config:
+        from_attributes = True

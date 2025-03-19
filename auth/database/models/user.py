@@ -12,6 +12,8 @@ class UserDB(Base):
     username = Column(String, unique=True, index=True)
     handle = Column(String, unique=True, index=True)  # Identifiant unique style @handle
     email = Column(String, unique=True, index=True)
+    first_name = Column(String, nullable=True)
+    last_name = Column(String, nullable=True)
     hashed_password = Column(String)
     is_active = Column(Boolean, default=True)
     is_superuser = Column(Boolean, default=False)

@@ -20,7 +20,7 @@ class UserService(Service):
         column = getattr(table, column_name)
         if isinstance(value, Iterable) and not isinstance(value, str):
             return column.in_(value)
-        elif column_name in ["username", "email", "handle"]:
+        elif column_name in ["username", "email", "handle", "first_name", "last_name"]:
             return func.lower(column) == value.lower()
         else:
             return column == value
@@ -80,13 +80,11 @@ class UserService(Service):
     def authenticate(self, username: str, password: str) -> Optional[UserDB]:
         """Authenticate user with username and password"""
         try:
-            # Essaie d'abord avec le username
             user = self.get_by_username(username)
             if user.verify_password(password):
                 return user
         except NoResultFound:
             try:
-                # Si pas trouvé, essaie avec le handle
                 user = self.get_by_handle(username)
                 if user.verify_password(password):
                     return user
