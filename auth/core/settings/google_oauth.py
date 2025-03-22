@@ -1,5 +1,3 @@
-import os
-
 from pydantic_settings import BaseSettings
 from typing import Optional
 
@@ -13,7 +11,8 @@ class GoogleOAuthSettings(BaseSettings):
     google_redirect_uri: Optional[str] = None
     client_redirect_uri: str = "http://localhost:8080/test_oauth_client.html"
     client_redirect_urls: list = [
-        "http://localhost:8000/api/v1/auth/google/callback",
+        "http://localhost:8002/api/v1/auth/google/callback",
+        "https://auth.appsolutions224.com/api/v1/auth/google/callback"
         "http://localhost:8080/test_oauth_client.html",
         "http://127.0.0.1:8080/test_oauth_client.html"
     ]
@@ -30,7 +29,7 @@ class GoogleOAuthSettings(BaseSettings):
     
     class Config:
         env_prefix = "AUTH_"
-        env_file = ".env" if not os.getenv("DEBUG") else ".env.example"
+        env_file = ".env"
         env_file_encoding = "utf-8"
         extra = "ignore"
 
