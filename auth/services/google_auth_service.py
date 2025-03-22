@@ -1,3 +1,5 @@
+import json
+import logging
 import secrets
 
 import httpx
@@ -11,7 +13,10 @@ from auth.core.settings.google_oauth import google_oauth_settings
 from auth.models.google_user import GoogleUser
 from auth.services.user_service import UserService
 from auth.services.auth_service import AuthService
+from auth.services.redis_service import redis_service
 from auth.core.exceptions import UnauthorizedError
+
+logger = logging.getLogger(__name__)
 
 
 class GoogleAuthService:
@@ -151,12 +156,13 @@ class GoogleAuthService:
 
         return idinfo
 
-    async def authenticate_or_create_user(self, google_user: GoogleUser) -> Tuple[str, Dict[str, Any]]:
+    async def authenticate_or_create_user(self, google_user: GoogleUser, token_response: Optional[Dict[str, Any]] = None) -> Tuple[str, Dict[str, Any]]:
         """
         Authentifie un utilisateur Google ou crée un nouvel utilisateur
         
         Args:
             google_user: Informations de l'utilisateur Google
+            token_response: Réponse du token Google (optionnel)
             
         Returns:
             Tuple contenant le token JWT et les informations utilisateur
@@ -191,7 +197,34 @@ class GoogleAuthService:
             if update_data:
                 user = await self.user_service.db_service.update_user(user.id, **update_data)
         
+        # Créer le token JWT pour l'API
         access_token = await self.auth_service.create_access_token(
             data={"sub": user.username}
         )
+        
+        # Si nous avons reçu une réponse de token Google, la stocker dans Redis
+        if token_response and redis_service.is_connected():
+            try:
+                # Préparer les données du token pour le stockage
+                token_data = {
+                    "access_token": token_response.get("access_token"),
+                    "refresh_token": token_response.get("refresh_token"),
+                    "token_uri": google_oauth_settings.google_token_uri,
+                    "client_id": google_oauth_settings.google_client_id,
+                    "client_secret": google_oauth_settings.google_client_secret,
+                    "scopes": token_response.get("scope", "").split(" "),
+                    "expiry": token_response.get("expires_in"),
+                    "id_token": token_response.get("id_token")
+                }
+                
+                # Stocker le token dans Redis
+                user_id = str(user.id)
+                success = redis_service.set_token(user_id, token_data)
+                if success:
+                    logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
+                else:
+                    logger.error(f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}")
+            except Exception as e:
+                logger.error(f"Erreur lors du stockage du token Google dans Redis: {str(e)}")
+        
         return access_token, {**user.to_view(), "id": google_user.sub}

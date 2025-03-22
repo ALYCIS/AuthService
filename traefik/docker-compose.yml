@@ -1,6 +1,32 @@
 version: '3.8'
 
 services:
+  redis-service:
+    image: redis:alpine
+    networks:
+      - traefik-public
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redispassword}
+    environment:
+      - REDIS_PASSWORD=1
+      - DEBUG=0
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
   auth-service:
     image: alycisse/auth-service:latest
     networks:
@@ -18,6 +44,10 @@ services:
       - WORKERS=1
       - PORT=8000
       - EXCEL_FILES_DIR=/data/excel_files
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - REDIS_TOKEN_EXPIRY=3600
     deploy:
       replicas: 1
       update_config:
@@ -75,3 +105,4 @@ volumes:
   auth-excel-files:
     external: true
     name: shared-excel-files
+  redis-data:

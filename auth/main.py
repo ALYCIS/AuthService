@@ -1,7 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse
 from auth.api.v1.api import api_router
 from auth.core.config import settings
 from auth.core.middleware import setup_middlewares
@@ -41,11 +40,6 @@ def create_application() -> FastAPI:
 
     # Monter les routes
     app.include_router(api_router, prefix=settings.API_V1_STR)
-    
-    # Ajouter un endpoint de santé
-    @app.get("/health")
-    async def health_check():
-        return JSONResponse(content={"status": "ok", "service": "auth-service"})
 
     # Monter les fichiers statiques si on est en prod
     if not settings.DEBUG:

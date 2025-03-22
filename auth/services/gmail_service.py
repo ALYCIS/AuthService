@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.mime.application import MIMEApplication
@@ -8,12 +9,18 @@ from typing import Dict, List, Optional, Any, Union
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 
-from auth.core.exceptions import BadRequestError, UnauthorizedError
+from auth.core.exceptions import BadRequestError, UnauthorizedError, NotFoundError
+from auth.services.redis_service import redis_service
+
+logger = logging.getLogger(__name__)
 
 
 class GmailService:
     """
     Service pour gérer l'envoi d'emails via l'API Gmail
+    
+    Ce service permet d'envoyer des emails via l'API Gmail en utilisant soit un token d'accès
+    fourni directement, soit un token stocké dans Redis pour un utilisateur donné.
     """
     
     @staticmethod
@@ -160,13 +167,13 @@ class GmailService:
             if isinstance(access_token, str) and access_token.strip().startswith('{'):
                 try:
                     token_info = json.loads(access_token)
-                    print(f"Token info: Contient refresh_token: {bool(token_info.get('refresh_token'))}, "  
+                    logger.debug(f"Token info: Contient refresh_token: {bool(token_info.get('refresh_token'))}, "  
                           f"Contient client_id: {bool(token_info.get('client_id'))}, "  
                           f"Contient client_secret: {bool(token_info.get('client_secret'))}, "  
                           f"Contient token_uri: {bool(token_info.get('token_uri'))}, "  
                           f"Scopes: {token_info.get('scopes')}")
                 except:
-                    print("Impossible de parser les informations du token")
+                    logger.error("Impossible de parser les informations du token")
                     
             service = GmailService.create_gmail_service(access_token)
             message = GmailService.create_message(
@@ -181,13 +188,13 @@ class GmailService:
             )
             
             # Envoyer le message
-            print(f"Tentative d'envoi d'email à {to} avec le sujet '{subject}'")
+            logger.info(f"Tentative d'envoi d'email à {to} avec le sujet '{subject}'")
             result = service.users().messages().send(userId='me', body=message).execute()
-            print(f"Email envoyé avec succès, ID: {result.get('id')}")
+            logger.info(f"Email envoyé avec succès, ID: {result.get('id')}")
             return result
         except Exception as e:
             error_message = str(e)
-            print(f"Erreur détaillée lors de l'envoi de l'email: {error_message}")
+            logger.error(f"Erreur détaillée lors de l'envoi de l'email: {error_message}")
             
             if "insufficient permission" in error_message.lower():
                 raise UnauthorizedError("Le token n'a pas les permissions nécessaires pour envoyer des emails")
@@ -195,3 +202,58 @@ class GmailService:
                 raise UnauthorizedError(f"Problème d'authentification: {error_message}")
             else:
                 raise BadRequestError(f"Erreur lors de l'envoi de l'email: {error_message}")
+                
+    @staticmethod
+    async def send_email_with_cached_token(user_id: str, sender: str, to: str, subject: str, message_text: str,
+                                  cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
+                                  html_content: Optional[str] = None,
+                                  excel_attachment: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+        """
+        Envoie un email via l'API Gmail en utilisant le token stocké dans Redis pour un utilisateur
+        
+        Args:
+            user_id: ID de l'utilisateur dont on veut utiliser le token
+            sender: Adresse email de l'expéditeur
+            to: Adresse(s) email du/des destinataire(s)
+            subject: Sujet de l'email
+            message_text: Contenu texte de l'email
+            cc: Liste des destinataires en copie
+            bcc: Liste des destinataires en copie cachée
+            html_content: Contenu HTML de l'email (optionnel)
+            excel_attachment: Informations sur la pièce jointe Excel (optionnel)
+            
+        Returns:
+            Réponse de l'API Gmail
+            
+        Raises:
+            NotFoundError: Si aucun token n'est trouvé pour l'utilisateur
+            UnauthorizedError: Si le token n'a pas les permissions nécessaires
+            BadRequestError: Si l'envoi de l'email échoue
+        """
+        # Vérifier que Redis est connecté
+        if not redis_service.is_connected():
+            raise BadRequestError("Service de cache non disponible")
+        
+        # Récupérer le token depuis Redis
+        token_data = redis_service.get_token(user_id)
+        if not token_data:
+            raise NotFoundError(f"Aucun token trouvé pour l'utilisateur {user_id}")
+        
+        # Vérifier que le token contient les scopes nécessaires pour envoyer des emails
+        scopes = token_data.get('scopes', [])
+        if not any('gmail.send' in scope for scope in scopes):
+            logger.warning(f"Le token de l'utilisateur {user_id} ne contient pas les permissions pour envoyer des emails")
+            # On continue quand même, car le token pourrait avoir les permissions malgré tout
+        
+        # Envoyer l'email avec le token récupéré
+        return await GmailService.send_email(
+            access_token=token_data,
+            sender=sender,
+            to=to,
+            subject=subject,
+            message_text=message_text,
+            cc=cc,
+            bcc=bcc,
+            html_content=html_content,
+            excel_attachment=excel_attachment
+        )

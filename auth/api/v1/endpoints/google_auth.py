@@ -1,7 +1,9 @@
+import json
+import logging
+
 from fastapi import APIRouter, Depends, Request, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import HttpUrl
-import json
 
 from auth.api.v1.schemas.oauth import (
     OAuthRequest, 
@@ -16,10 +18,11 @@ from auth.api.v1.schemas.oauth import (
 )
 from auth.core.settings.google_oauth import google_oauth_settings
 from auth.services.google_auth_service import GoogleAuthService
-from auth.core.exceptions import UnauthorizedError, BadRequestError, ForbiddenError
-from auth.core.decorators import handle_exceptions, require_superuser
-from auth.core.security import security
-from auth.services.gmail_service import GmailService
+from auth.services.redis_service import redis_service
+from auth.core.exceptions import UnauthorizedError, BadRequestError
+from auth.core.decorators import handle_exceptions
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     tags=["google-auth"],
@@ -139,33 +142,10 @@ async def google_callback(request: Request):
         google_user = await google_auth_service.get_user_info(
             access_token=token_response["access_token"]
         )
-        access_token, user_info = await google_auth_service.authenticate_or_create_user(google_user)
+        access_token, user_info = await google_auth_service.authenticate_or_create_user(google_user, token_response)
         
-        # Envoi d'un email de test à appsolutions224@gmail.com
-        try:
-            # Stocker le token d'accès Google dans un format utilisable par le service Gmail
-            # Nous avons besoin de tous les champs nécessaires pour le rafraîchissement du token
-            credentials_dict = {
-                "token": token_response["access_token"],
-                "refresh_token": token_response.get("refresh_token"),
-                "token_uri": google_oauth_settings.google_token_uri,
-                "client_id": google_oauth_settings.google_client_id,
-                "client_secret": google_oauth_settings.google_client_secret,
-                "scopes": [google_oauth_settings.google_email_scope]
-            }
-            
-            # Envoyer l'email de test
-            await GmailService.send_email(
-                access_token=json.dumps(credentials_dict),  # Passer les credentials complètes au format JSON
-                sender="me",
-                to="appsolutions224@gmail.com",
-                subject="Test d'envoi d'email via l'API Gmail",
-                message_text="Ceci est un test d'envoi d'email via l'API Gmail suite à une authentification Google OAuth.",
-                html_content="<h1>Test réussi!</h1><p>Ceci est un test d'envoi d'email via l'API Gmail suite à une authentification Google OAuth.</p>"
-            )
-        except Exception as e:
-            print(f"Erreur lors de l'envoi de l'email de test: {str(e)}")
-            # Ne pas bloquer la redirection même si l'envoi d'email échoue
+        # Log pour le débogage
+        logger.info(f"Authentification Google réussie pour l'utilisateur: {user_info['email']}")
         
         return RedirectResponse(
             f"{google_oauth_settings.client_redirect_uri}?token={access_token}&user_id={user_info['id']}&email={user_info['email']}"
@@ -232,8 +212,11 @@ async def google_token(request: OAuthCallbackRequest):
             access_token=token_response["access_token"]
         )
         
-        # Authentifier ou créer l'utilisateur
-        access_token, user_info = await google_auth_service.authenticate_or_create_user(google_user)
+        # Authentifier ou créer l'utilisateur et stocker le token dans Redis
+        access_token, user_info = await google_auth_service.authenticate_or_create_user(google_user, token_response)
+        
+        # Log pour le débogage
+        logger.info(f"Token échangé avec succès pour l'utilisateur: {user_info['email']}")
         
         # Construire la réponse
         return OAuthTokenResponse(

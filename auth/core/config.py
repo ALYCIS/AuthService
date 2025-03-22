@@ -1,13 +1,14 @@
 import os
 from typing import List, ClassVar, Dict, Any
 from pydantic_settings import BaseSettings
-from pydantic import Field
 from functools import lru_cache
+
+from auth import settings as base_settings
 
 
 class BackendSettings(BaseSettings):
     # Définir DEBUG en premier
-    DEBUG: bool = Field(default=True, env="DEBUG")  # Mode développement activé par défaut
+    DEBUG: bool = base_settings.DEBUG # Mode développement activé par défaut
 
     # API Settings
     PROJECT_NAME: str = "auth API"
@@ -55,6 +56,7 @@ class BackendSettings(BaseSettings):
         "/manifest.json",  # Manifest PWA
         "/.well-known/",   # Well-known files
         "/static/",        # Autres fichiers statiques
+        "/health",        # Autres fichiers statiques
         "/api/v1/gmail/send"  # Endpoint d'envoi d'email (utilise un token d'email)
     ]
 
@@ -111,7 +113,7 @@ class BackendSettings(BaseSettings):
 
     class Config:
         case_sensitive = True
-        env_file = ".env"
+        env_file = ".env.example" if os.path.exists(".env.example") else ".env"
         env_prefix = "APP_SOLUTIONS_"
         validate_default = True
         extra = "ignore"

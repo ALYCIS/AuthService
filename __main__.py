@@ -25,7 +25,7 @@ def main():
         config = uvicorn.Config(
             app,
             host="0.0.0.0",
-            port=int(os.getenv("PORT", "8000")),
+            port=int(os.getenv("PORT", "8002")),
             reload=os.getenv("DEBUG", "false").lower() == "true",
             workers=int(os.getenv("WORKERS", "1")),
             log_level=LOG_LEVEL.lower(),

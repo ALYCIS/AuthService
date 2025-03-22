@@ -10,9 +10,10 @@ async def verify_token(request: Request, call_next):
     path = request.url.path
     method = request.method
     
+    # Initialiser token_data à None par défaut
+    request.state.token_data = None
+    
     # Autoriser toutes les requêtes OPTIONS (pour CORS)
-    if request.headers.get("Authorization", request.headers.get("Bearer")):
-        request.state.token_data = request.headers.get("Authorization", request.headers.get("Bearer"))
 
     if method == "OPTIONS":
         return await call_next(request)

@@ -1,6 +1,8 @@
 """
 Token schemas.
 """
+from typing import Dict, Any
+
 from pydantic import BaseModel
 
 
@@ -10,6 +12,13 @@ class Token(BaseModel):
     """
     access_token: str
     token_type: str
+
+
+
+class TokenResponse(BaseModel):
+    """Modèle de réponse pour les tokens"""
+    user_id: str
+    token_data: Dict[str, Any]
 
 
 class TokenPayload(BaseModel):
