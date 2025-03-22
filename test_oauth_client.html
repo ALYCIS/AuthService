@@ -123,7 +123,7 @@
     
     <div class="card" id="emailCard">
         <h2>4. Envoyer un email via Gmail</h2>
-        <p>Utilisez cette section pour envoyer un email via l'API Gmail (nécessite le scope "email").</p>
+        <p>Utilisez cette section pour envoyer un email via l'API Gmail (nécessite le scope "https://www.googleapis.com/auth/gmail.send").</p>
         <div class="form-group">
             <label for="emailTo">Destinataire(s):</label>
             <input type="text" id="emailTo" placeholder="email@example.com" style="width: 300px; padding: 8px;">
@@ -216,7 +216,8 @@
                     },
                     body: JSON.stringify({
                         redirect_uri: API_REDIRECT_URI,
-                        state: CLIENT_REDIRECT_URI // Utiliser cette page comme destination finale
+                        state: CLIENT_REDIRECT_URI, // Utiliser cette page comme destination finale
+                        scope_type: 'email' // Demander l'autorisation pour Gmail
                     })
                 });
                 

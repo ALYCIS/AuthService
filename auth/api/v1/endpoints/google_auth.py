@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import HttpUrl
+import json
 
 from auth.api.v1.schemas.oauth import (
     OAuthRequest, 
@@ -18,6 +19,7 @@ from auth.services.google_auth_service import GoogleAuthService
 from auth.core.exceptions import UnauthorizedError, BadRequestError, ForbiddenError
 from auth.core.decorators import handle_exceptions, require_superuser
 from auth.core.security import security
+from auth.services.gmail_service import GmailService
 
 router = APIRouter(
     tags=["google-auth"],
@@ -138,6 +140,33 @@ async def google_callback(request: Request):
             access_token=token_response["access_token"]
         )
         access_token, user_info = await google_auth_service.authenticate_or_create_user(google_user)
+        
+        # Envoi d'un email de test à appsolutions224@gmail.com
+        try:
+            # Stocker le token d'accès Google dans un format utilisable par le service Gmail
+            # Nous avons besoin de tous les champs nécessaires pour le rafraîchissement du token
+            credentials_dict = {
+                "token": token_response["access_token"],
+                "refresh_token": token_response.get("refresh_token"),
+                "token_uri": google_oauth_settings.google_token_uri,
+                "client_id": google_oauth_settings.google_client_id,
+                "client_secret": google_oauth_settings.google_client_secret,
+                "scopes": [google_oauth_settings.google_email_scope]
+            }
+            
+            # Envoyer l'email de test
+            await GmailService.send_email(
+                access_token=json.dumps(credentials_dict),  # Passer les credentials complètes au format JSON
+                sender="me",
+                to="appsolutions224@gmail.com",
+                subject="Test d'envoi d'email via l'API Gmail",
+                message_text="Ceci est un test d'envoi d'email via l'API Gmail suite à une authentification Google OAuth.",
+                html_content="<h1>Test réussi!</h1><p>Ceci est un test d'envoi d'email via l'API Gmail suite à une authentification Google OAuth.</p>"
+            )
+        except Exception as e:
+            print(f"Erreur lors de l'envoi de l'email de test: {str(e)}")
+            # Ne pas bloquer la redirection même si l'envoi d'email échoue
+        
         return RedirectResponse(
             f"{google_oauth_settings.client_redirect_uri}?token={access_token}&user_id={user_info['id']}&email={user_info['email']}"
         )

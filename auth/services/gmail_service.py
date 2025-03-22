@@ -1,8 +1,9 @@
 import base64
+import json
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.mime.application import MIMEApplication
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Union
 
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
@@ -16,12 +17,12 @@ class GmailService:
     """
     
     @staticmethod
-    def create_gmail_service(access_token: str):
+    def create_gmail_service(access_token: Union[str, Dict]):
         """
-        Crée un service Gmail à partir d'un token d'accès
+        Crée un service Gmail à partir d'un token d'accès ou d'un dictionnaire de credentials
         
         Args:
-            access_token: Token d'accès Google avec les permissions Gmail
+            access_token: Token d'accès Google avec les permissions Gmail ou dictionnaire de credentials complet
             
         Returns:
             Service Gmail
@@ -30,7 +31,37 @@ class GmailService:
             UnauthorizedError: Si le token n'a pas les permissions nécessaires
         """
         try:
-            creds = Credentials(token=access_token)
+            # Vérifier si access_token est une chaîne JSON
+            if isinstance(access_token, str) and access_token.strip().startswith('{'):
+                try:
+                    # Tenter de parser le JSON
+                    credentials_dict = json.loads(access_token)
+                    # Créer les credentials à partir du dictionnaire
+                    creds = Credentials(
+                        token=credentials_dict.get('token'),
+                        refresh_token=credentials_dict.get('refresh_token'),
+                        token_uri=credentials_dict.get('token_uri'),
+                        client_id=credentials_dict.get('client_id'),
+                        client_secret=credentials_dict.get('client_secret'),
+                        scopes=credentials_dict.get('scopes')
+                    )
+                except json.JSONDecodeError:
+                    # Si ce n'est pas un JSON valide, traiter comme un simple token
+                    creds = Credentials(token=access_token)
+            elif isinstance(access_token, dict):
+                # Si c'est déjà un dictionnaire
+                creds = Credentials(
+                    token=access_token.get('token'),
+                    refresh_token=access_token.get('refresh_token'),
+                    token_uri=access_token.get('token_uri'),
+                    client_id=access_token.get('client_id'),
+                    client_secret=access_token.get('client_secret'),
+                    scopes=access_token.get('scopes')
+                )
+            else:
+                # Sinon, traiter comme un simple token
+                creds = Credentials(token=access_token)
+                
             service = build('gmail', 'v1', credentials=creds)
             return service
         except Exception as e:
@@ -100,7 +131,7 @@ class GmailService:
         return {'raw': raw_message}
     
     @staticmethod
-    async def send_email(access_token: str, sender: str, to: str, subject: str, message_text: str,
+    async def send_email(access_token: Union[str, Dict], sender: str, to: str, subject: str, message_text: str,
                         cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
                         html_content: Optional[str] = None,
                         excel_attachment: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
@@ -125,6 +156,18 @@ class GmailService:
             BadRequestError: Si l'envoi de l'email échoue
         """
         try:
+            # Afficher des informations de débogage sur le token
+            if isinstance(access_token, str) and access_token.strip().startswith('{'):
+                try:
+                    token_info = json.loads(access_token)
+                    print(f"Token info: Contient refresh_token: {bool(token_info.get('refresh_token'))}, "  
+                          f"Contient client_id: {bool(token_info.get('client_id'))}, "  
+                          f"Contient client_secret: {bool(token_info.get('client_secret'))}, "  
+                          f"Contient token_uri: {bool(token_info.get('token_uri'))}, "  
+                          f"Scopes: {token_info.get('scopes')}")
+                except:
+                    print("Impossible de parser les informations du token")
+                    
             service = GmailService.create_gmail_service(access_token)
             message = GmailService.create_message(
                 sender=sender,
@@ -138,10 +181,17 @@ class GmailService:
             )
             
             # Envoyer le message
+            print(f"Tentative d'envoi d'email à {to} avec le sujet '{subject}'")
             result = service.users().messages().send(userId='me', body=message).execute()
+            print(f"Email envoyé avec succès, ID: {result.get('id')}")
             return result
         except Exception as e:
-            if "insufficient permission" in str(e).lower():
+            error_message = str(e)
+            print(f"Erreur détaillée lors de l'envoi de l'email: {error_message}")
+            
+            if "insufficient permission" in error_message.lower():
                 raise UnauthorizedError("Le token n'a pas les permissions nécessaires pour envoyer des emails")
+            elif "invalid credentials" in error_message.lower() or "credentials" in error_message.lower():
+                raise UnauthorizedError(f"Problème d'authentification: {error_message}")
             else:
-                raise BadRequestError(f"Erreur lors de l'envoi de l'email: {str(e)}")
+                raise BadRequestError(f"Erreur lors de l'envoi de l'email: {error_message}")
