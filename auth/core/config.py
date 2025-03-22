@@ -7,7 +7,7 @@ from functools import lru_cache
 
 class BackendSettings(BaseSettings):
     # Définir DEBUG en premier
-    DEBUG: bool = Field(default=True, env="SQUAD_SYNC_DEBUG")  # Mode développement activé par défaut
+    DEBUG: bool = Field(default=True, env="DEBUG")  # Mode développement activé par défaut
 
     # API Settings
     PROJECT_NAME: str = "auth API"

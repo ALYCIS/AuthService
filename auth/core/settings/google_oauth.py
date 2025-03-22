@@ -1,3 +1,5 @@
+import os
+
 from pydantic_settings import BaseSettings
 from typing import Optional
 
@@ -28,7 +30,7 @@ class GoogleOAuthSettings(BaseSettings):
     
     class Config:
         env_prefix = "AUTH_"
-        env_file = ".env"
+        env_file = ".env" if not os.getenv("DEBUG") else ".env.example"
         env_file_encoding = "utf-8"
         extra = "ignore"
 

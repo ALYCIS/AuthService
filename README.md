@@ -70,7 +70,7 @@ make test-local
 make stop-local
 ```
 
-Le conteneur local sera accessible à l'adresse `http://localhost:8001` et utilisera les mêmes volumes que la version de production :
+Le conteneur local sera accessible à l'adresse `http://localhost:8002` et utilisera les mêmes volumes que la version de production :
 - `shared-excel-files` pour les fichiers Excel
 - `auth-logs` pour les logs
 

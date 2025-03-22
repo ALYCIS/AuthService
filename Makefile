@@ -81,7 +81,7 @@ run-local: build
 	@docker volume ls | grep shared-excel-files > /dev/null || docker volume create shared-excel-files
 	@echo "$(YELLOW)Exécution du conteneur en local...$(NC)"
 	@docker run -d --name auth-service-local \
-		-p 8001:8000 \
+		-p 8002:8000 \
 		-v shared-excel-files:/data/excel_files \
 		-v auth-logs:/var/log/auth \
 		-e DEBUG=0 \
@@ -91,7 +91,7 @@ run-local: build
 		-e PORT=8000 \
 		-e EXCEL_FILES_DIR=/data/excel_files \
 		$(IMAGE_NAME):$(TAG)
-	@echo "$(GREEN)Conteneur démarré avec succès sur http://localhost:8001$(NC)"
+	@echo "$(GREEN)Conteneur démarré avec succès sur http://localhost:8002$(NC)"
 	@echo "$(YELLOW)Pour voir les logs: docker logs -f auth-service-local$(NC)"
 
 # Arrêter le conteneur local
@@ -108,8 +108,8 @@ test-local:
 	@echo "$(YELLOW)Attente du démarrage du service (5 secondes)...$(NC)"
 	@sleep 5
 	@echo "$(YELLOW)Test de l'API...$(NC)"
-	@curl -s http://localhost:8001/docs > /dev/null && echo "$(GREEN)API Swagger accessible!$(NC)" || echo "$(RED)Erreur: API Swagger non accessible$(NC)"
-	@curl -s http://localhost:8001/health > /dev/null && echo "$(GREEN)API Health check OK!$(NC)" || echo "$(RED)Erreur: Health check non accessible$(NC)"
+	@curl -s http://localhost:8002/docs > /dev/null && echo "$(GREEN)API Swagger accessible!$(NC)" || echo "$(RED)Erreur: API Swagger non accessible$(NC)"
+	@curl -s http://localhost:8002/health > /dev/null && echo "$(GREEN)API Health check OK!$(NC)" || echo "$(RED)Erreur: Health check non accessible$(NC)"
 	@echo "$(YELLOW)Pour arrêter le conteneur: make stop-local$(NC)"
 
 # Par défaut, afficher l'aide
