@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  auth-service:
+    image: alycisse/auth-service:latest
+    networks:
+      - traefik-public
+    ports:
+      - "8001:8000"
+    volumes:
+      - auth-logs:/var/log/auth
+      - auth-excel-files:/data/excel_files
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DEBUG=0
+      - LOG_DIRECTORY=/var/log/auth
+      - LOG_LEVEL=INFO
+      - WORKERS=1
+      - PORT=8000
+      - EXCEL_FILES_DIR=/data/excel_files
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.services.auth-service.loadbalancer.server.port=8000"
+        - "traefik.http.routers.auth-service.service=auth-service"
+        - "traefik.http.routers.auth-service.rule=Host(`auth.appsolutions224.com`)"
+        - "traefik.http.routers.auth-service.entrypoints=websecure"
+        - "traefik.http.routers.auth-service.tls=true"
+        - "traefik.http.routers.auth-service.tls.certresolver=letsencrypt"
+        - "traefik.docker.network=traefik-public"
+        # Security headers middleware
+        - "traefik.http.middlewares.auth-secure-headers.headers.forcestsheader=true"
+        - "traefik.http.middlewares.auth-secure-headers.headers.sslredirect=true"
+        - "traefik.http.middlewares.auth-secure-headers.headers.stsincludesubdomains=true"
+        - "traefik.http.middlewares.auth-secure-headers.headers.stspreload=true"
+        - "traefik.http.middlewares.auth-secure-headers.headers.stsseconds=31536000"
+        - "traefik.http.middlewares.auth-secure-headers.headers.customFrameOptionsValue=SAMEORIGIN"
+        - "traefik.http.middlewares.auth-secure-headers.headers.contentTypeNosniff=true"
+        - "traefik.http.middlewares.auth-secure-headers.headers.browserXssFilter=true"
+        - "traefik.http.middlewares.auth-secure-headers.headers.referrerPolicy=strict-origin-when-cross-origin"
+        - "traefik.http.middlewares.auth-secure-headers.headers.permissionsPolicy=camera=(), microphone=(), geolocation=(), payment=()"
+        - "traefik.http.middlewares.auth-secure-headers.headers.customResponseHeaders.X-Content-Type-Options=nosniff"
+        - "traefik.http.middlewares.auth-secure-headers.headers.customResponseHeaders.X-Permitted-Cross-Domain-Policies=none"
+        
+        # Rate limiting middleware
+        - "traefik.http.middlewares.auth-rate-limit.ratelimit.average=100"
+        - "traefik.http.middlewares.auth-rate-limit.ratelimit.burst=50"
+        
+        # Compression middleware
+        - "traefik.http.middlewares.auth-compress.compress=true"
+        
+        # Apply all middlewares
+        - "traefik.http.routers.auth-service.middlewares=auth-secure-headers,auth-rate-limit,auth-compress"
+
+networks:
+  traefik-public:
+    external: true
+
+volumes:
+  auth-logs:
+  auth-excel-files:
+    external: true
+    name: shared-excel-files
