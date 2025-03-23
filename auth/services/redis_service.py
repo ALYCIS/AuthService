@@ -60,19 +60,10 @@ class RedisService(metaclass=Singleton):
             return False
 
     def set(self, key: str, value: Any, expiry: Optional[int] = None) -> bool:
-        """
-        Stocke une valeur dans Redis
-        
-        Args:
-            key: Clé de la valeur
-            value: Valeur à stocker (sera convertie en JSON)
-            expiry: Durée d'expiration en secondes (utilise la valeur par défaut si non spécifiée)
-            
-        Returns:
-            bool: True si l'opération a réussi, False sinon
-        """
+        print("------------ begun DEBUG: ----------------", value)
         if not self._client:
             logger.debug("Client Redis non disponible, opération ignorée")
+            print("------------------> Client Redis non disponible, opération ignorée --------------------->")
             return False
 
         # Convertir en JSON si ce n'est pas une chaîne
@@ -84,7 +75,7 @@ class RedisService(metaclass=Singleton):
             expiry = redis_settings.token_expiry
 
         self._client.set(key, value, ex=expiry)
-        print("------------DEBUG: ----------------", self._client.get(key))
+        print("------------fin DEBUG: ----------------", self._client.get(key))
         return self.get(key) == value
 
     def get(self, key: str, as_json: bool = True) -> Union[Dict, str, None]:
