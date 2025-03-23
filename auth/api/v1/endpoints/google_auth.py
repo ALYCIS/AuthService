@@ -10,11 +10,9 @@ from auth.api.v1.schemas.oauth import (
     OAuthCallbackRequest, 
     OAuthTokenResponse,
     GoogleTokenVerifyRequest,
-    GoogleTokenVerifyResponse,
-    ErrorResponse,
-    AuthErrorResponse,
-    ResponseExamples
+    GoogleTokenVerifyResponse
 )
+from auth.api.v1.schemas.common import ErrorResponse, AuthErrorResponse, ResponseExamples
 from auth.core.settings.google_oauth import google_oauth_settings
 from auth.services.google_auth_service import GoogleAuthService
 from auth.core.exceptions import UnauthorizedError, BadRequestError

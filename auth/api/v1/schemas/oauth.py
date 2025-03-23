@@ -2,7 +2,6 @@ from pydantic import BaseModel, Field, HttpUrl
 from typing import Optional, Dict, Any, List, Union
 from enum import Enum
 
-
 class ScopeType(str, Enum):
     """Enum pour les types de scopes disponibles"""
     BASIC = "basic"  # Scope de base (authentification + infos utilisateur)
