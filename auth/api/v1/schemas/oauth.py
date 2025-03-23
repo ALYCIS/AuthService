@@ -15,7 +15,7 @@ class OAuthRequest(BaseModel):
     """
     Schéma pour la demande d'authentification OAuth
     """
-    redirect_uri: HttpUrl = Field(..., description="URI de redirection après authentification")
+    redirect_uri: HttpUrl = Field(None, description="URI de redirection après authentification")
     state: Optional[str] = Field(None, description="État à préserver pendant le flux OAuth")
     client_id: Optional[str] = Field(None, description="ID client de l'application appelante")
     scope_type: Optional[ScopeType] = Field(ScopeType.BASIC, description="Type de scope demandé (basic ou email)")
