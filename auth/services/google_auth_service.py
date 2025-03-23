@@ -14,6 +14,7 @@ from auth.services.user_service import UserService
 from auth.services.auth_service import AuthService
 from auth.services.redis_service import redis_service
 from auth.core.exceptions import UnauthorizedError
+from auth.settings import USER_TOKEN_PREFIX, USER_DATA_PREFIX
 
 logger = logging.getLogger(__name__)
 
@@ -215,10 +216,13 @@ class GoogleAuthService:
                     "expiry": token_response.get("expires_in"),
                     "id_token": token_response.get("id_token")
                 }
+                user_data = user.to_view()
                 
                 # Stocker le token dans Redis
                 user_id = str(user.id)
-                success = redis_service.set_token(user_id, token_data)
+                token_success = redis_service.set_token(f'{USER_TOKEN_PREFIX}{user_id}', token_data)
+                user_data_success = redis_service.set_token(f'{USER_DATA_PREFIX}{user_id}', user_data)
+                success = token_success and user_data_success
                 if success:
                     logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
                 else:
