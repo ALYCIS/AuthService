@@ -220,8 +220,8 @@ class GoogleAuthService:
                 
                 # Stocker le token dans Redis
                 user_id = str(user.id)
-                token_success = redis_service.set_token(f'{USER_TOKEN_PREFIX}{user_id}', token_data)
-                user_data_success = redis_service.set_token(f'{USER_DATA_PREFIX}{user_id}', user_data)
+                token_success = redis_service.set(f'{USER_TOKEN_PREFIX}{user_id}', token_data)
+                user_data_success = redis_service.set(f'{USER_DATA_PREFIX}{user_id}', user_data)
                 success = token_success and user_data_success
                 if success:
                     logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")

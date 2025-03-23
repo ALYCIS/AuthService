@@ -12,13 +12,7 @@ class GoogleOAuthSettings(BaseSettings):
     google_client_secret: Optional[str] = None
     google_redirect_uri: Optional[str] = None
     client_redirect_uri: str = "http://localhost:8080/test_oauth_client.html"
-    client_redirect_urls: list = [
-        "http://localhost:8002/api/v1/auth/google/callback",
-        "https://auth.appsolutions224.com/api/v1/auth/google/callback",
-        "https://cra.appsolutions224.com",
-        "http://localhost:8080/test_oauth_client.html",
-        "http://127.0.0.1:8080/test_oauth_client.html"
-    ]
+    client_redirect_urls: list = settings.GOOGLE_REDIRECT_URLS
     google_auth_uri: str = "https://accounts.google.com/o/oauth2/auth"
     google_token_uri: str = "https://oauth2.googleapis.com/token"
     google_userinfo_uri: str = "https://www.googleapis.com/oauth2/v3/userinfo"
