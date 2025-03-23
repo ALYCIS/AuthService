@@ -146,7 +146,7 @@ async def google_callback(request: Request):
         logger.info(f"Authentification Google réussie pour l'utilisateur: {user_info['email']}")
         
         return RedirectResponse(
-            f"{google_oauth_settings.client_redirect_uri}?token={access_token}&user_id={user_info['id']}"
+            f"{redirect_uri}?token={access_token}&user_id={user_info['id']}"
         )
     except Exception as e:
         return RedirectResponse(f"{redirect_uri}?error={str(e)}")
