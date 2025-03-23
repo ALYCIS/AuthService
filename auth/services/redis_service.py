@@ -75,19 +75,15 @@ class RedisService(metaclass=Singleton):
             logger.debug("Client Redis non disponible, opération ignorée")
             return False
 
-        try:
-            # Convertir en JSON si ce n'est pas une chaîne
-            if not isinstance(value, str):
-                value = json.dumps(value)
-                
-            # Utiliser l'expiration par défaut si non spécifiée
-            if expiry is None:
-                expiry = redis_settings.token_expiry
-                
-            return self._client.set(key, value, ex=expiry)
-        except Exception as e:
-            logger.error(f"Erreur lors du stockage dans Redis: {str(e)}")
-            return False
+        # Convertir en JSON si ce n'est pas une chaîne
+        if not isinstance(value, str):
+            value = json.dumps(value)
+
+        # Utiliser l'expiration par défaut si non spécifiée
+        if expiry is None:
+            expiry = redis_settings.token_expiry
+
+        return self._client.set(key, value, ex=expiry)
 
     def get(self, key: str, as_json: bool = True) -> Union[Dict, str, None]:
         """
@@ -103,22 +99,12 @@ class RedisService(metaclass=Singleton):
         if not self._client:
             logger.debug("Client Redis non disponible, opération ignorée")
             return None
-
-        try:
-            value = self._client.get(key)
-            if value is None:
-                return None
-                
-            if as_json:
-                try:
-                    return json.loads(value)
-                except json.JSONDecodeError:
-                    # Si ce n'est pas du JSON valide, retourner la chaîne brute
-                    return value
-            return value
-        except Exception as e:
-            logger.error(f"Erreur lors de la récupération depuis Redis: {str(e)}")
+        value = self._client.get(key)
+        if value is None:
             return None
+        if as_json:
+            return json.loads(value)
+        return value
 
     def delete(self, key: str) -> bool:
         """
