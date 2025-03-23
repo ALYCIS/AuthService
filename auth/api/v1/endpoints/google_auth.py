@@ -74,7 +74,7 @@ async def google_auth(request: OAuthRequest):
     ```
     """
     callback_url = google_oauth_settings.google_redirect_uri
-    state = str(request.redirect_uri)
+    state = str(request.state)
     
     # Récupérer le type de scope demandé (basic ou email)
     scope_type = request.scope_type.value if request.scope_type else "basic"
