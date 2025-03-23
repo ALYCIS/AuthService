@@ -138,13 +138,11 @@ async def google_callback(request: Request):
         google_user = await google_auth_service.get_user_info(
             access_token=token_response["access_token"]
         )
-        access_token, user_info = await google_auth_service.authenticate_or_create_user(google_user, token_response)
+        redis_token_id, redis_user_id = await google_auth_service.authenticate_or_create_user(google_user, token_response)
         
         # Log pour le débogage
-        logger.info(f"Authentification Google réussie pour l'utilisateur: {user_info['email']}")
-        
         return RedirectResponse(
-            f"{redirect_uri}?token={access_token}&user_id={user_info['id']}"
+            f"{redirect_uri}?token={redis_token_id}&user_id={redis_user_id}"
         )
     except Exception as e:
         return RedirectResponse(f"{redirect_uri}?error={str(e)}")

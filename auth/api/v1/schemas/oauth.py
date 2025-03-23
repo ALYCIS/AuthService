@@ -38,11 +38,11 @@ class OAuthTokenResponse(BaseModel):
     """
     Schéma pour la réponse de token OAuth
     """
-    access_token: str = Field(..., description="Token d'accès JWT")
+    token_id: str = Field(..., description="ID du token")
     token_type: str = Field("bearer", description="Type de token")
     expires_in: int = Field(..., description="Durée de validité du token en secondes")
     refresh_token: Optional[str] = Field(None, description="Token de rafraîchissement")
-    user_info: Dict[str, Any] = Field(..., description="Informations sur l'utilisateur")
+    user_id: Dict[str, Any] = Field(..., description="Id de l'utilisateur")
 
 
 class GoogleTokenVerifyRequest(BaseModel):

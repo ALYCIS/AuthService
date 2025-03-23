@@ -156,7 +156,8 @@ class GoogleAuthService:
 
         return idinfo
 
-    async def authenticate_or_create_user(self, google_user: GoogleUser, token_response: Optional[Dict[str, Any]] = None) -> Tuple[str, Dict[str, Any]]:
+    async def authenticate_or_create_user(self, google_user: GoogleUser,
+                                          token_response: Optional[Dict[str, Any]] = None) -> tuple:
         """
         Authentifie un utilisateur Google ou crée un nouvel utilisateur
         
@@ -204,6 +205,9 @@ class GoogleAuthService:
         
         # Si nous avons reçu une réponse de token Google, la stocker dans Redis
         user_id = str(user.id)
+        redis_id_token = f'{USER_TOKEN_PREFIX}{user_id}'
+        redis_id_user = f'{USER_DATA_PREFIX}{user_id}'
+
         if token_response and redis_service.is_connected():
             try:
                 # Préparer les données du token pour le stockage
@@ -220,8 +224,8 @@ class GoogleAuthService:
                 user_data = user.to_view()
                 
                 # Stocker le token dans Redis
-                token_success = redis_service.set(f'{USER_TOKEN_PREFIX}{user_id}', token_data)
-                user_data_success = redis_service.set(f'{USER_DATA_PREFIX}{user_id}', user_data)
+                token_success = redis_service.set(redis_id_token, token_data)
+                user_data_success = redis_service.set(redis_id_user, user_data)
                 success = token_success and user_data_success
                 if success:
                     logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
@@ -230,4 +234,4 @@ class GoogleAuthService:
             except Exception as e:
                 logger.error(f"Erreur lors du stockage du token Google dans Redis: {str(e)}")
         
-        return access_token, {**user.to_view(), "id": user_id, "google_id": google_user.sub}
+        return redis_id_token, redis_id_user
