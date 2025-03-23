@@ -18,6 +18,7 @@ class RedisSettings(BaseSettings):
         env_prefix = "REDIS_"
         env_file = ".env.example" if settings.DEBUG else ".env"
         case_sensitive = False
+        extra = "ignore"
 
 
 redis_settings = RedisSettings()
