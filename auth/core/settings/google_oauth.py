@@ -15,7 +15,7 @@ class GoogleOAuthSettings(BaseSettings):
     client_redirect_urls: list = [
         "http://localhost:8002/api/v1/auth/google/callback",
         "https://auth.appsolutions224.com/api/v1/auth/google/callback",
-        "https://cra.appsolutions224.com/planning",
+        "https://cra.appsolutions224.com",
         "http://localhost:8080/test_oauth_client.html",
         "http://127.0.0.1:8080/test_oauth_client.html"
     ]
