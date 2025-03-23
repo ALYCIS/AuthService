@@ -5,6 +5,7 @@ IMAGE_NAME := alycisse/auth-service
 TAG := latest
 STACK_NAME := auth-stack
 SERVICE_NAME := auth-service
+SERVICE_NAME_REDIS := redis-service
 
 # Couleurs pour les messages
 GREEN := \033[0;32m
@@ -45,7 +46,7 @@ push: build
 	@echo "$(GREEN)Image envoyée avec succès vers Docker Hub!$(NC)"
 
 # Déployer le stack
-deploy:
+deploy: clean build
 	@echo "$(YELLOW)Vérification de l'initialisation de Docker Swarm...$(NC)"
 	@docker node ls > /dev/null 2>&1 || (echo "$(YELLOW)Docker Swarm n'est pas initialisé. Initialisation...$(NC)" && docker swarm init)
 	@echo "$(YELLOW)Vérification du réseau traefik-public...$(NC)"
@@ -68,12 +69,17 @@ clean:
 	@docker volume prune -f
 	@echo "$(YELLOW)Suppression des images non utilisées...$(NC)"
 	@docker image prune -f
+	@docker image rm -f $(IMAGE_NAME):$(TAG)
 	@echo "$(GREEN)Nettoyage terminé avec succès!$(NC)"
 
 # Afficher les logs
-logs:
+logs-auth:
 	@echo "$(YELLOW)Affichage des logs du service $(SERVICE_NAME)...$(NC)"
 	@docker service logs $(STACK_NAME)_$(SERVICE_NAME) -f
+
+logs-redis:
+	@echo "$(YELLOW)Affichage des logs du service $(SERVICE_NAME)...$(NC)"
+	@docker service logs $(STACK_NAME)_$(SERVICE_NAME_REDIS) -f
 
 # Exécuter le conteneur en local pour les tests
 run-local: build
