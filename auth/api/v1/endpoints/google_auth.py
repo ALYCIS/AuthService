@@ -138,7 +138,7 @@ async def google_callback(request: Request):
         google_user = await google_auth_service.get_user_info(
             access_token=token_response["access_token"]
         )
-        redis_token_id, redis_user_id = await google_auth_service.authenticate_or_create_user(google_user, token_response)
+        redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user, token_response)
         
         # Log pour le débogage
         return RedirectResponse(
@@ -190,10 +190,6 @@ async def google_token(request: OAuthCallbackRequest):
     - Un refresh token (si disponible)
     - Les informations de l'utilisateur authentifié
     """
-    # L'état contient l'URI de redirection du client
-    state = request.state
-    client_redirect_uri = state
-    
     # Échanger le code contre un token
     try:
         token_response = await google_auth_service.exchange_code_for_token(
@@ -207,18 +203,19 @@ async def google_token(request: OAuthCallbackRequest):
         )
         
         # Authentifier ou créer l'utilisateur et stocker le token dans Redis
-        access_token, user_info = await google_auth_service.authenticate_or_create_user(google_user, token_response)
+        redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user, token_response)
         
         # Log pour le débogage
-        logger.info(f"Token échangé avec succès pour l'utilisateur: {user_info['email']}")
+        logger.info(f"Token échangé avec succès pour l'utilisateur: {access_token}")
         
         # Construire la réponse
         return OAuthTokenResponse(
             access_token=access_token,
+            token_id=redis_token_id,
             token_type="bearer",
             expires_in=3600,  # 1 heure
             refresh_token=token_response.get("refresh_token"),
-            user_info=user_info
+            user_id=redis_user_id
         )
     except UnauthorizedError as e:
         raise HTTPException(status_code=401, detail=str(e))

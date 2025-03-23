@@ -188,7 +188,7 @@ class GoogleAuthService:
                 handle=handle,
                 hashed_password=hashed_password,
                 is_superuser=False,
-                is_active=False
+                is_active=True
             )
             
             update_data = {}
@@ -209,29 +209,22 @@ class GoogleAuthService:
         redis_id_user = f'{USER_DATA_PREFIX}{user_id}'
 
         if token_response and redis_service.is_connected():
-            try:
-                # Préparer les données du token pour le stockage
-                token_data = {
-                    "access_token": token_response.get("access_token"),
-                    "refresh_token": token_response.get("refresh_token"),
-                    "token_uri": google_oauth_settings.google_token_uri,
-                    "client_id": google_oauth_settings.google_client_id,
-                    "client_secret": google_oauth_settings.google_client_secret,
-                    "scopes": token_response.get("scope", "").split(" "),
-                    "expiry": token_response.get("expires_in"),
-                    "id_token": token_response.get("id_token")
-                }
-                user_data = user.to_view()
-                
-                # Stocker le token dans Redis
-                token_success = redis_service.set(redis_id_token, token_data)
-                user_data_success = redis_service.set(redis_id_user, user_data)
-                success = token_success and user_data_success
-                if success:
-                    logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
-                else:
-                    logger.error(f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}")
-            except Exception as e:
-                logger.error(f"Erreur lors du stockage du token Google dans Redis: {str(e)}")
-        
-        return redis_id_token, redis_id_user
+            # Préparer les données du token pour le stockage
+            token_data = {
+                "access_token": token_response.get("access_token"),
+                "refresh_token": token_response.get("refresh_token"),
+                "token_uri": google_oauth_settings.google_token_uri,
+                "client_id": google_oauth_settings.google_client_id,
+                "client_secret": google_oauth_settings.google_client_secret,
+                "scopes": token_response.get("scope", "").split(" "),
+                "expiry": token_response.get("expires_in"),
+                "id_token": token_response.get("id_token")
+            }
+            user_data = user.to_view()
+            # Stocker le token dans Redis
+            token_success = redis_service.set(redis_id_token, token_data)
+            user_data_success = redis_service.set(redis_id_user, user_data)
+            success = token_success and user_data_success
+            assert success, f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}"
+            logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
+        return redis_id_token, redis_id_user, access_token

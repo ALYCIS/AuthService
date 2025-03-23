@@ -5,10 +5,9 @@ from functools import wraps
 from sqlalchemy.exc import NoResultFound
 
 from auth.core.exceptions import (
-    ApiError, UnauthorizedError,
+    ApiError,
     ForbiddenError, NotFoundError
 )
-from auth.services.auth_service import AuthService
 
 
 def handle_exceptions(func):

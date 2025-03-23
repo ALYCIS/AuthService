@@ -114,7 +114,6 @@ async def create_invitation_code(
 async def verify_token(
     request: Request,
     token: str = Depends(security),
-    auth_service: AuthService = Depends()
 ):
     """
     Vérifie la validité d'un token Bearer.

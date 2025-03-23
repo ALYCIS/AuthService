@@ -83,7 +83,8 @@ class RedisService(metaclass=Singleton):
         if expiry is None:
             expiry = redis_settings.token_expiry
 
-        return self._client.set(key, value, ex=expiry)
+        self._client.set(key, value, ex=expiry)
+        return self.get(key) == value
 
     def get(self, key: str, as_json: bool = True) -> Union[Dict, str, None]:
         """
