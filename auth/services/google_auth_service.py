@@ -5,6 +5,7 @@ import httpx
 from typing import Dict, Any, Optional, Tuple
 from urllib.parse import urlencode
 
+from fastapi import HTTPException
 from google.oauth2 import id_token
 from google.auth.transport import requests
 
@@ -226,5 +227,11 @@ class GoogleAuthService:
             user_data_success = redis_service.set(redis_id_user, user_data)
             success = token_success and user_data_success
             assert success, f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}"
+            if not success:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}"
+                )
             logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
+            print(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
         return redis_id_token, redis_id_user, access_token
