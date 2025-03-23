@@ -130,22 +130,21 @@ async def google_callback(request: Request):
     redirect_uri = state
     if not redirect_uri or redirect_uri not in google_oauth_settings.client_redirect_urls:
         raise BadRequestError("URI de redirection manquante dans l'état")
-    try:
-        token_response = await google_auth_service.exchange_code_for_token(
-            code=code,
-            redirect_uri=google_oauth_settings.google_redirect_uri
-        )
-        google_user = await google_auth_service.get_user_info(
-            access_token=token_response["access_token"]
-        )
-        redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user, token_response)
-        
-        # Log pour le débogage
-        return RedirectResponse(
-            f"{redirect_uri}?token={redis_token_id}&user_id={redis_user_id}"
-        )
-    except Exception as e:
-        return RedirectResponse(f"{redirect_uri}?error={str(e)}")
+    token_response = await google_auth_service.exchange_code_for_token(
+        code=code,
+        redirect_uri=google_oauth_settings.google_redirect_uri
+    )
+    google_user = await google_auth_service.get_user_info(
+        access_token=token_response["access_token"]
+    )
+    redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user, token_response)
+
+    # Log pour le débogage
+    return RedirectResponse(
+        f"{redirect_uri}?token_id={redis_token_id}&user_id={redis_user_id}&token={access_token}"
+    )
+    # except Exception as e:
+    #     return RedirectResponse(f"{redirect_uri}?error={str(e)}")
 
 
 @router.post("/token", response_model=OAuthTokenResponse,
