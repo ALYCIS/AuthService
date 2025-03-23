@@ -2,8 +2,6 @@ from pydantic import BaseModel, Field, HttpUrl
 from typing import Optional, Dict, Any, List, Union
 from enum import Enum
 
-from auth.api.v1.schemas.common import ErrorResponse, AuthErrorResponse, ResponseExamples
-
 
 class ScopeType(str, Enum):
     """Enum pour les types de scopes disponibles"""
