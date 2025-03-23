@@ -9,7 +9,7 @@ from auth.tools.singleton import Singleton
 logger = logging.getLogger(__name__)
 
 
-class RedisService(metaclass=Singleton):
+class RedisService:
     """
     Service pour interagir avec Redis
     """
@@ -28,7 +28,7 @@ class RedisService(metaclass=Singleton):
                     decode_responses=True,
                     socket_connect_timeout=2,  # Timeout court pour éviter de bloquer l'application
                     socket_timeout=2,
-                    retry_on_timeout=False  # Ne pas réessayer pour éviter de bloquer
+                    retry_on_timeout=True  # Ne pas réessayer pour éviter de bloquer
                 )
                 # Tester la connexion
                 assert self.is_connected()
