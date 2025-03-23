@@ -7,7 +7,7 @@ services:
       - traefik-public
     volumes:
       - redis-data:/data
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redispassword}
+    command: redis-server --appendonly yes --requirepass
     environment:
       - REDIS_PASSWORD=1
       - DEBUG=0

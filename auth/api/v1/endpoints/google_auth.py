@@ -1,7 +1,6 @@
-import json
 import logging
 
-from fastapi import APIRouter, Depends, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import HttpUrl
 
@@ -18,7 +17,6 @@ from auth.api.v1.schemas.oauth import (
 )
 from auth.core.settings.google_oauth import google_oauth_settings
 from auth.services.google_auth_service import GoogleAuthService
-from auth.services.redis_service import redis_service
 from auth.core.exceptions import UnauthorizedError, BadRequestError
 from auth.core.decorators import handle_exceptions
 
@@ -148,7 +146,7 @@ async def google_callback(request: Request):
         logger.info(f"Authentification Google réussie pour l'utilisateur: {user_info['email']}")
         
         return RedirectResponse(
-            f"{google_oauth_settings.client_redirect_uri}?token={access_token}&user_id={user_info['id']}&email={user_info['email']}"
+            f"{google_oauth_settings.client_redirect_uri}?token={access_token}&user_id={user_info['id']}"
         )
     except Exception as e:
         return RedirectResponse(f"{redirect_uri}?error={str(e)}")

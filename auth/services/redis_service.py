@@ -57,7 +57,6 @@ class RedisService(metaclass=Singleton):
         except Exception as e:
             logger.warning(f"Erreur lors de la vérification de la connexion Redis: {str(e)}")
             print(f"Erreur lors de la vérification de la connexion Redis: {str(e)}")
-            raise
             return False
 
     def set(self, key: str, value: Any, expiry: Optional[int] = None) -> bool:
