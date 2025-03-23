@@ -36,9 +36,11 @@ class RedisService(metaclass=Singleton):
             except (redis.ConnectionError, redis.TimeoutError) as e:
                 logger.warning(f"Redis non disponible: {str(e)}. L'application continuera à fonctionner sans Redis.")
                 self._client = None
+                raise
             except Exception as e:
                 logger.error(f"Erreur inattendue lors de la connexion à Redis: {str(e)}")
                 self._client = None
+                raise
         return self._client
 
     def is_connected(self) -> bool:
