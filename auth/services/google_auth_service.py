@@ -230,4 +230,4 @@ class GoogleAuthService:
             except Exception as e:
                 logger.error(f"Erreur lors du stockage du token Google dans Redis: {str(e)}")
         
-        return access_token, {**user.to_view(), "id": user_id}
+        return access_token, {**user.to_view(), "id": user_id, "google_id": google_user.sub}
