@@ -33,12 +33,15 @@ class RedisService(metaclass=Singleton):
                 # Tester la connexion
                 assert self.is_connected()
                 logger.info(f"Connexion Redis établie avec succès: {redis_settings.host}:{redis_settings.port}")
+                print(f"Connexion Redis établie avec succès: {redis_settings.host}:{redis_settings.port}")
             except (redis.ConnectionError, redis.TimeoutError) as e:
                 logger.warning(f"Redis non disponible: {str(e)}. L'application continuera à fonctionner sans Redis.")
+                print(f"Redis non disponible: {str(e)}. L'application continuera à fonctionner sans Redis.")
                 self._client = None
                 raise
             except Exception as e:
                 logger.error(f"Erreur inattendue lors de la connexion à Redis: {str(e)}")
+                print(f"Erreur inattendue lors de la connexion à Redis: {str(e)}")
                 self._client = None
                 raise
         return self._client
@@ -53,6 +56,8 @@ class RedisService(metaclass=Singleton):
             return self._client.ping()
         except Exception as e:
             logger.warning(f"Erreur lors de la vérification de la connexion Redis: {str(e)}")
+            print(f"Erreur lors de la vérification de la connexion Redis: {str(e)}")
+            raise
             return False
 
     def set(self, key: str, value: Any, expiry: Optional[int] = None) -> bool:
