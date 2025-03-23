@@ -138,6 +138,7 @@ async def google_callback(request: Request):
         access_token=token_response["access_token"]
     )
     redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user, token_response)
+    print("----------------redis, user_id, token_id, access_token", redis_user_id, redis_token_id, access_token, "----------------")
 
     # Log pour le débogage
     return RedirectResponse(
