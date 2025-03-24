@@ -49,3 +49,15 @@ class User(AbstractModel):
             "updated_at": self.updated_at
         }
 
+    def to_redis(self):
+        return {
+            "id": self.id,
+            "username": self.username,
+            "handle": self.handle,
+            "email": self.email,
+            "first_name": self.first_name,
+            "last_name": self.last_name,
+            "is_active": self.is_active,
+            "is_superuser": self.is_superuser
+        }
+

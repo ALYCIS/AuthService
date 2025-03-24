@@ -222,7 +222,7 @@ class GoogleAuthService:
             "expiry": token_response.get("expires_in"),
             "id_token": token_response.get("id_token")
         }
-        user_data = user.to_view()
+        user_data = user.to_redis()
         # Stocker le token dans Redis
         token_success = redis_service.set(redis_id_token, token_data)
         user_data_success = redis_service.set(redis_id_user, user_data)
