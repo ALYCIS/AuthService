@@ -31,7 +31,7 @@ class RedisService(metaclass=Singleton):
                     retry_on_timeout=True  # Ne pas réessayer pour éviter de bloquer
                 )
                 # Tester la connexion
-                assert self.is_connected()
+                self._client.ping()
                 logger.info(f"Connexion Redis établie avec succès: {redis_settings.host}:{redis_settings.port}")
                 print(f"Connexion Redis établie avec succès: {redis_settings.host}:{redis_settings.port}")
             except (redis.ConnectionError, redis.TimeoutError) as e:
@@ -79,16 +79,6 @@ class RedisService(metaclass=Singleton):
         return self.get(key) is not None
 
     def get(self, key: str, as_json: bool = True) -> Union[Dict, str, None]:
-        """
-        Récupère une valeur depuis Redis
-        
-        Args:
-            key: Clé de la valeur à récupérer
-            as_json: Si True, tente de convertir la valeur en JSON
-            
-        Returns:
-            La valeur récupérée, ou None si la clé n'existe pas
-        """
         if not self.is_connected:
             logger.debug("Client Redis non disponible, opération ignorée")
             return None
