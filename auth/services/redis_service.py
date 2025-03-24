@@ -9,7 +9,7 @@ from auth.tools.singleton import Singleton
 logger = logging.getLogger(__name__)
 
 
-class RedisService:
+class RedisService(metaclass=Singleton):
     """
     Service pour interagir avec Redis
     """
@@ -50,10 +50,10 @@ class RedisService:
         """
         Vérifie si la connexion à Redis est active
         """
-        if not self._client:
+        if not self.client:
             return False
         try:
-            return self._client.ping()
+            return self.client.ping()
         except Exception as e:
             logger.warning(f"Erreur lors de la vérification de la connexion Redis: {str(e)}")
             print(f"Erreur lors de la vérification de la connexion Redis: {str(e)}")
@@ -61,7 +61,7 @@ class RedisService:
 
     def set(self, key: str, value: Any, expiry: Optional[int] = None) -> bool:
         print("------------ begun DEBUG: ----------------", value)
-        if not self._client:
+        if not self.is_connected:
             logger.debug("Client Redis non disponible, opération ignorée")
             print("------------------> Client Redis non disponible, opération ignorée --------------------->")
             return False
@@ -74,7 +74,7 @@ class RedisService:
         if expiry is None:
             expiry = redis_settings.token_expiry
 
-        self._client.set(key, value, ex=expiry)
+        self.client.set(key, value, ex=expiry)
         print("------------fin DEBUG: ----------------", self._client.get(key))
         return self.get(key) == value
 
@@ -89,10 +89,10 @@ class RedisService:
         Returns:
             La valeur récupérée, ou None si la clé n'existe pas
         """
-        if not self._client:
+        if not self.is_connected:
             logger.debug("Client Redis non disponible, opération ignorée")
             return None
-        value = self._client.get(key)
+        value = self.client.get(key)
         if value is None:
             return None
         if as_json:
@@ -109,12 +109,12 @@ class RedisService:
         Returns:
             bool: True si l'opération a réussi, False sinon
         """
-        if not self._client:
+        if not self.is_connected:
             logger.debug("Client Redis non disponible, opération ignorée")
             return False
 
         try:
-            return bool(self._client.delete(key))
+            return bool(self.client.delete(key))
         except Exception as e:
             logger.error(f"Erreur lors de la suppression depuis Redis: {str(e)}")
             return False
@@ -129,12 +129,12 @@ class RedisService:
         Returns:
             bool: True si la clé existe, False sinon
         """
-        if not self._client:
+        if not self.is_connected:
             logger.debug("Client Redis non disponible, opération ignorée")
             return False
 
         try:
-            return bool(self._client.exists(key))
+            return bool(self.client.exists(key))
         except Exception as e:
             logger.error(f"Erreur lors de la vérification d'existence dans Redis: {str(e)}")
             return False
