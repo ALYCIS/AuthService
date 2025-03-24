@@ -225,7 +225,9 @@ class GoogleAuthService:
         user_data = user.to_redis()
         # Stocker le token dans Redis
         token_success = redis_service.set(redis_id_token, token_data)
+        print("------------------ (auth or create user) --------------token_success: ", token_success)
         user_data_success = redis_service.set(redis_id_user, user_data)
+        print("------------------ (auth or create user) --------------user_data_success: ", user_data_success)
         success = token_success and user_data_success
         assert success, f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}"
         if not success:
