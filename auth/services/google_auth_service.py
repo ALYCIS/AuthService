@@ -191,17 +191,14 @@ class GoogleAuthService:
                 user = await self.user_service.db_service.update_user(user.id, **update_data)
 
         # Créer le token JWT pour l'API
-        access_token = await self.auth_service.create_access_token(
-            data={"sub": user.username}
-        )
 
-        # Si nous avons reçu une réponse de token Google, la stocker dans Redis
         user_id = str(user.id)
         redis_id_token = f'{USER_TOKEN_PREFIX}{user_id}'
         redis_id_user = f'{USER_DATA_PREFIX}{user_id}'
 
-        #if token_response and redis_service.is_connected():
-        # Préparer les données du token pour le stockage
+        access_token = await self.auth_service.create_access_token(
+            data={"sub": user.username, "user_id": redis_id_user, "token_id": redis_id_token},
+        )
         token_data = {
             "access_token": token_response.get("access_token"),
             "refresh_token": token_response.get("refresh_token"),

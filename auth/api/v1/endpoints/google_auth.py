@@ -142,7 +142,7 @@ async def google_callback(request: Request):
 
     # Log pour le débogage
     return RedirectResponse(
-        f"{redirect_uri}?token_id={redis_token_id}&user_id={redis_user_id}&token={access_token}"
+        f"{redirect_uri}?token={access_token}"
     )
     # except Exception as e:
     #     return RedirectResponse(f"{redirect_uri}?error={str(e)}")
