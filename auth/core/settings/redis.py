@@ -11,7 +11,7 @@ class RedisSettings(BaseSettings):
     port: int = 6379
     password: str = ""
     db: int = 0
-    token_expiry: int = 3600 # Expiration des tokens en secondes (1 heure par défaut)
+    token_expiry: int = 2 * 3600 # Expiration des tokens en secondes (1 heure par défaut)
 
     class Config:
         env_prefix = "REDIS_"

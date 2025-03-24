@@ -20,7 +20,7 @@ class BackendSettings(BaseSettings):
     SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")
     API_KEY: str = os.getenv("API_KEY", "your-secret-key-here") #os.getenv("API_KEY", os.urandom(32).hex())
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 24 * 60 # 24 heures
     REFRESH_TOKEN_EXPIRE_DAYS: int = 60
     
     # CORS

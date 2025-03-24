@@ -159,16 +159,6 @@ class GoogleAuthService:
 
     async def authenticate_or_create_user(self, google_user: GoogleUser,
                                           token_response: Optional[Dict[str, Any]] = None) -> tuple:
-        """
-        Authentifie un utilisateur Google ou crée un nouvel utilisateur
-        
-        Args:
-            google_user: Informations de l'utilisateur Google
-            token_response: Réponse du token Google (optionnel)
-            
-        Returns:
-            Tuple contenant le token JWT et les informations utilisateur
-        """
         try:
             # Essayer de récupérer l'utilisateur par email
             user = await self.user_service.db_service.get_user_by_email(google_user.email)
@@ -199,12 +189,12 @@ class GoogleAuthService:
                 
             if update_data:
                 user = await self.user_service.db_service.update_user(user.id, **update_data)
-        
+
         # Créer le token JWT pour l'API
         access_token = await self.auth_service.create_access_token(
             data={"sub": user.username}
         )
-        
+
         # Si nous avons reçu une réponse de token Google, la stocker dans Redis
         user_id = str(user.id)
         redis_id_token = f'{USER_TOKEN_PREFIX}{user_id}'
