@@ -50,32 +50,24 @@ google_auth_service = GoogleAuthService()
              403: {"description": "Permissions insuffisantes", "model": ErrorResponse}
          })
 @handle_exceptions
-# Temporairement commenté pour les tests
-# @require_superuser()
-async def google_auth(request: OAuthRequest):
+async def google_auth(scope_type: str = "basic", state: str = None):
     """
     Initie le flux d'authentification Google OAuth
     
     Cette route génère une URL d'authentification Google que le client doit utiliser
     pour rediriger l'utilisateur vers Google.
     
-    - **redirect_uri**: URI de redirection après authentification Google (où l'utilisateur sera redirigé après le processus d'authentification)
+    Paramètres de requête:
+    - **redirect_uri**: URI de redirection après authentification Google
     - **state**: Données d'état à préserver pendant le flux OAuth (optionnel)
     - **scope_type**: Type de scope demandé ("basic" ou "email") (optionnel, par défaut: "basic")
     
-    Exemple de requête:
-    ```json
-    {
-        "redirect_uri": "https://example.com/callback",
-        "scope_type": "email"
-    }
+    Exemple d'URL:
+    ```
+    /api/v1/auth/google/auth?redirect_uri=https://example.com/callback&scope_type=email
     ```
     """
     callback_url = google_oauth_settings.google_redirect_uri
-    state = str(request.state)
-    
-    # Récupérer le type de scope demandé (basic ou email)
-    scope_type = request.scope_type.value if request.scope_type else "basic"
     
     auth_url = google_auth_service.get_authorization_url(
         redirect_uri=callback_url,
