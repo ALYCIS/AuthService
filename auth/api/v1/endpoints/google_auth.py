@@ -33,7 +33,7 @@ router = APIRouter(
 google_auth_service = GoogleAuthService()
 
 
-@router.post("/auth", response_model=OAuthResponse, 
+@router.get("/auth", response_model=OAuthResponse,
          responses={
              200: {
                  "description": "URL d'authentification Google générée avec succès",
