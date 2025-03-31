@@ -18,6 +18,8 @@ async def verify_token(request: Request, call_next):
     print("request client hostname", request.client.host)
     user_agent = request.headers.get("User-Agent", "").lower()
     print("user agent", user_agent)
+    referer = request.headers.get("Referer", "").lower()
+    print("referer", referer)
     if not DEBUG and user_agent != "swagger-ui":
         await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
     path = request.url.path
