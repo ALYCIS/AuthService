@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import RedirectResponse
@@ -129,8 +130,10 @@ async def google_callback(request: Request):
     google_user = await google_auth_service.get_user_info(
         access_token=token_response["access_token"]
     )
+    parsed_url = urlsplit(redirect_uri)
+    cli_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
     redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user,
-                                                                                                        redirect_uri,
+                                                                                                        cli_url,
                                                                                                         token_response
                                                                                                         )
     print("----------------redis, user_id, token_id, access_token", redis_user_id, redis_token_id, access_token, "----------------")
