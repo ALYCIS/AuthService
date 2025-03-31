@@ -35,7 +35,7 @@ async def verify_token(request: Request, call_next):
     referer = request.headers.get("Referer", "").lower()
     print("referer", referer)
 
-    if not DEBUG and request.scope["client"][0] != request.scope["server"][0]:
+    if not DEBUG and request.client.host != request.scope["server"][0]:
         await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
 
     try:
