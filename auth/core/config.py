@@ -52,7 +52,7 @@ class BackendSettings(BaseSettings):
         "/api/v1/auth/google/",  # Tous les endpoints d'authentification Google
         "/api/v1/auth/google/auth",  # Endpoint d'authentification Google
         "/api/v1/auth/google/callback",  # Callback Google
-        "/api/v1/auth/google/token",  # Token Google
+        #"/api/v1/auth/google/token",  # Token Google
         "/api/v1/auth/google/verify",  # Vérification token Google
         "/docs",           # Documentation Swagger
         "/redoc",          # Documentation ReDoc

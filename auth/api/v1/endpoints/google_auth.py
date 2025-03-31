@@ -129,7 +129,10 @@ async def google_callback(request: Request):
     google_user = await google_auth_service.get_user_info(
         access_token=token_response["access_token"]
     )
-    redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user, token_response)
+    redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user,
+                                                                                                        token_response,
+                                                                                                        redirect_uri
+                                                                                                        )
     print("----------------redis, user_id, token_id, access_token", redis_user_id, redis_token_id, access_token, "----------------")
 
     # Log pour le débogage
@@ -140,79 +143,79 @@ async def google_callback(request: Request):
     #     return RedirectResponse(f"{redirect_uri}?error={str(e)}")
 
 
-@router.post("/token", response_model=OAuthTokenResponse,
-         responses={
-             200: {
-                 "description": "Échange du code réussi, token d'accès et informations utilisateur retournés",
-                 "content": {
-                     "application/json": {
-                         "example": ResponseExamples.oauth_token_response_example
-                     }
-                 }
-             },
-             400: {"description": "Paramètres de requête invalides", "model": ErrorResponse},
-             401: {"description": "Échec d'authentification", "model": AuthErrorResponse},
-             403: {"description": "Permissions insuffisantes", "model": ErrorResponse}
-         })
-@handle_exceptions
-# Temporairement commenté pour les tests
-# @require_superuser()
-async def google_token(request: OAuthCallbackRequest):
-    """
-    Échange un code d'autorisation contre un token d'accès
-    
-    Cette route est appelée par le client après avoir reçu le code d'autorisation.
-    Elle échange ce code contre un token d'accès et renvoie les informations utilisateur.
-    
-    - **code**: Code d'autorisation reçu de Google
-    - **state**: État préservé depuis la requête initiale
-    
-    Exemple de requête:
-    ```json
-    {
-        "code": "4/0AeaYSHB8D7n9Ck",
-        "state": "https://example.com/callback|user_id=123"
-    }
-    ```
-    
-    La réponse inclut:
-    - Un token JWT pour l'authentification aux API
-    - Le type de token (bearer)
-    - La durée de validité en secondes
-    - Un refresh token (si disponible)
-    - Les informations de l'utilisateur authentifié
-    """
-    # Échanger le code contre un token
-    try:
-        token_response = await google_auth_service.exchange_code_for_token(
-            code=request.code,
-            redirect_uri=google_oauth_settings.google_redirect_uri
-        )
-        
-        # Récupérer les informations utilisateur
-        google_user = await google_auth_service.get_user_info(
-            access_token=token_response["access_token"]
-        )
-        
-        # Authentifier ou créer l'utilisateur et stocker le token dans Redis
-        redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user, token_response)
-        
-        # Log pour le débogage
-        logger.info(f"Token échangé avec succès pour l'utilisateur: {access_token}")
-        
-        # Construire la réponse
-        return OAuthTokenResponse(
-            access_token=access_token,
-            token_id=redis_token_id,
-            token_type="bearer",
-            expires_in=3600,  # 1 heure
-            refresh_token=token_response.get("refresh_token"),
-            user_id=redis_user_id
-        )
-    except UnauthorizedError as e:
-        raise HTTPException(status_code=401, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de l'échange du code: {str(e)}")
+# @router.post("/token", response_model=OAuthTokenResponse,
+#          responses={
+#              200: {
+#                  "description": "Échange du code réussi, token d'accès et informations utilisateur retournés",
+#                  "content": {
+#                      "application/json": {
+#                          "example": ResponseExamples.oauth_token_response_example
+#                      }
+#                  }
+#              },
+#              400: {"description": "Paramètres de requête invalides", "model": ErrorResponse},
+#              401: {"description": "Échec d'authentification", "model": AuthErrorResponse},
+#              403: {"description": "Permissions insuffisantes", "model": ErrorResponse}
+#          })
+# @handle_exceptions
+# # @require_superuser()
+# async def google_token(request: OAuthCallbackRequest):
+#     """
+#     Échange un code d'autorisation contre un token d'accès
+#
+#     Cette route est appelée par le client après avoir reçu le code d'autorisation.
+#     Elle échange ce code contre un token d'accès et renvoie les informations utilisateur.
+#
+#     - **code**: Code d'autorisation reçu de Google
+#     - **state**: État préservé depuis la requête initiale
+#
+#     Exemple de requête:
+#     ```json
+#     {
+#         "code": "4/0AeaYSHB8D7n9Ck",
+#         "state": "https://example.com/callback|user_id=123"
+#     }
+#     ```
+#
+#     La réponse inclut:
+#     - Un token JWT pour l'authentification aux API
+#     - Le type de token (bearer)
+#     - La durée de validité en secondes
+#     - Un refresh token (si disponible)
+#     - Les informations de l'utilisateur authentifié
+#     """
+#     # Échanger le code contre un token
+#     try:
+#         token_response = await google_auth_service.exchange_code_for_token(
+#             code=request.code,
+#             redirect_uri=google_oauth_settings.google_redirect_uri
+#         )
+#
+#         # Récupérer les informations utilisateur
+#         google_user = await google_auth_service.get_user_info(
+#             access_token=token_response["access_token"]
+#         )
+#
+#         # Authentifier ou créer l'utilisateur et stocker le token dans Redis
+#         redis_token_id, redis_user_id, access_token = await google_auth_service.authenticate_or_create_user(google_user,
+#                                                                                                             token_response)
+#
+#         # Log pour le débogage
+#         logger.info(f"Token échangé avec succès pour l'utilisateur: {access_token}")
+#
+#         # Construire la réponse
+#         return OAuthTokenResponse(
+#             access_token=access_token,
+#             token_id=redis_token_id,
+#             token_type="bearer",
+#             expires_in=3600,  # 1 heure
+#             refresh_token=token_response.get("refresh_token"),
+#             user_id=redis_user_id
+#         )
+#     except UnauthorizedError as e:
+#         raise HTTPException(status_code=401, detail=str(e))
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=f"Erreur lors de l'échange du code: {str(e)}")
 
 
 @router.post("/token/verify", response_model=GoogleTokenVerifyResponse,

@@ -157,7 +157,7 @@ class GoogleAuthService:
 
         return idinfo
 
-    async def authenticate_or_create_user(self, google_user: GoogleUser,
+    async def authenticate_or_create_user(self, google_user: GoogleUser, audiance: str,
                                           token_response: Optional[Dict[str, Any]] = None) -> tuple:
         try:
             # Essayer de récupérer l'utilisateur par email
@@ -198,6 +198,7 @@ class GoogleAuthService:
 
         access_token = await self.auth_service.create_access_token(
             data={"sub": user.username, "user_id": redis_id_user, "token_id": redis_id_token},
+            audience=audiance #"client_url"
         )
         token_data = {
             "access_token": token_response.get("access_token"),
