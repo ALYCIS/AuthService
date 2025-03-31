@@ -30,6 +30,7 @@ class AuthService:
 
     @staticmethod
     async def validate_service(service_name: str, request_id: str) -> bool:
+        print("---- service_name:", service_name, "------------request_id:", request_id)
         trusted_service = service_name in settings.TRUSTED_SERVICES
         if not trusted_service:
             raise ForbiddenError("Invalid service name")
