@@ -35,7 +35,7 @@ help:
 # Construction de l'image Docker
 build:
 	@echo "$(YELLOW)Construction de l'image Docker $(IMAGE_NAME):$(TAG)...$(NC)"
-	docker secret create auth_jwt_private_key /secrets/private_key.pem
+	docker secret create auth_jwt_private_key ./secrets/private_key.pem
 	@DOCKER_BUILDKIT=1 docker build --secret id=auth_jwt_private_key.pem,src=./secrets/private_key.pem -t $(IMAGE_NAME):$(TAG) .
 	@echo "$(GREEN)Image Docker construite avec succès!$(NC)"
 
