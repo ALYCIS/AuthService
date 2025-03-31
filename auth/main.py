@@ -24,7 +24,8 @@ def create_application() -> FastAPI:
         swagger_ui_init_oauth={
             "usePkceWithAuthorizationCodeGrant": True,
             "clientId": "squad_sync_client",
-        }
+        },
+        debug=settings.DEBUG
     )
 
     # Configure CORS

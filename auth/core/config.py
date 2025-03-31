@@ -1,10 +1,10 @@
 import os
 from typing import List, ClassVar, Dict, Any
+
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
 from auth import settings as base_settings
-
 
 class BackendSettings(BaseSettings):
     # Définir DEBUG en premier
@@ -15,13 +15,24 @@ class BackendSettings(BaseSettings):
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     DESCRIPTION: str = "auth API - Une API pour la gestion des authentifications"
+    DOMAINE: str = "appsolutions224.com"
+    TRUSTED_SERVICES: List[str] = ["https://auth.appsolutions224.com", "https://cra.appsolutions224.com",
+                                   "https://fc25.appsolutions224.com"] if not DEBUG else ["http://localhost:8000", "http://127.0.0.1:8000"]
+    SERVER_HOST: str = "auth.appsolutions224.com"
     
     # Security
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")
-    API_KEY: str = os.getenv("API_KEY", "your-secret-key-here") #os.getenv("API_KEY", os.urandom(32).hex())
-    ALGORITHM: str = "HS256"
+    API_KEY: str = os.getenv("API_KEY", os.urandom(32).hex())
+    ALGORITHM: str = "PS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 24 * 60 # 24 heures
     REFRESH_TOKEN_EXPIRE_DAYS: int = 60
+    
+    # JWT Configuration
+    JWT_ISSUER: str = "https://auth.appsolutions224.com"
+    JWT_ALGORITHM: str = "PS256"
+    JWT_SERVER_AUDIENCE: str = "https://auth.appsolutions224.com"
+    JWT_AUDIENCES: List[str] = ["https://auth.appsolutions224.com","https://cra.appsolutions224.com",
+                                "https://fc25.appsolutions224.com"] if not DEBUG else ["http://localhost:8000", "http://127.0.0.1:8000"]
+    JWT_DEFAULT_AUDIENCE: str = "cra_app"
     
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = os.getenv("BACKEND_CORS_ORIGINS", "*").split(",")
@@ -83,7 +94,7 @@ class BackendSettings(BaseSettings):
         {
             "name": "security",
             "class": "SecurityMiddleware",
-            "enabled": True,  # Désactivé temporairement
+            "enabled": True,
             "description": "Appliquer les en-têtes de sécurité"
         },
         {

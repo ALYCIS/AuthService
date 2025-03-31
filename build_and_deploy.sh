@@ -8,6 +8,7 @@
 IMAGE_NAME="alycisse/auth-service"
 TAG="latest"
 STACK_NAME="auth-stack"
+TRAEFIK_STACK="traefik"
 
 # Couleurs pour les messages
 GREEN='\033[0;32m'
@@ -65,7 +66,7 @@ if [ "$deploy_stack" = "o" ] || [ "$deploy_stack" = "O" ]; then
     
     if [ $? -ne 0 ]; then
         echo -e "${YELLOW}Création du réseau traefik-public...${NC}"
-        docker network create --driver=overlay --attachable traefik-public
+        docker stack deploy -c traefik/traefik-network.yml $TRAEFIK_STACK
     fi
     
     echo -e "${YELLOW}Déploiement du stack ${STACK_NAME}...${NC}"

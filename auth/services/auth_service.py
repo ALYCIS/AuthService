@@ -1,23 +1,41 @@
+import uuid
 from datetime import datetime, timedelta
 from typing import Optional
 from uuid import uuid4
+
+import jwt
+from jwt.exceptions import ExpiredSignatureError, PyJWTError
 from passlib.context import CryptContext
-from jose import JWTError, jwt
 from sqlalchemy.exc import NoResultFound
 from datetime import timezone
+
+from auth.core.logging import get_logger
 
 from auth.core.config import settings
 from auth.core.exceptions import BadRequestError, ForbiddenError, UnauthorizedError
 from auth.services.database_services import DbService
+from auth.services.redis_service import RedisService
+from auth.settings import PRIVATE_KEY, PUBLIC_KEY
+
+logger = get_logger(__name__)
 
 class AuthService:
     def __init__(self):
         self.db_service = DbService()
-        self.__secret_key = settings.SECRET_KEY
-        self.__algorithm = settings.ALGORITHM
+        self.__secret_key = PRIVATE_KEY
+        self.__public_key = PUBLIC_KEY
         self.__access_token_expire_minutes = settings.ACCESS_TOKEN_EXPIRE_MINUTES
         self.__refresh_token_expire_days = settings.REFRESH_TOKEN_EXPIRE_DAYS
         self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+    @staticmethod
+    async def validate_service(service_name: str, request_id: str) -> bool:
+        trusted_service = settings.TRUSTED_SERVICES.get(service_name)
+        if not trusted_service:
+            raise ForbiddenError("Invalid service name")
+        if not RedisService().validate_request_id(service_name, request_id):
+            raise ForbiddenError("Invalid service secret")
+        return True
 
     async def verify_invitation_code(self, code: str) -> Optional[dict]:
         """Vérifie si un code d'invitation est valide"""
@@ -83,7 +101,6 @@ class AuthService:
                 code=user_data.invitation_code,
                 used_at=datetime.now(timezone.utc)
             )
-
         hashed_password = self.get_password_hash(user_data.password)
         user = await self.db_service.create_user(
             username=user_data.username,
@@ -92,7 +109,6 @@ class AuthService:
             hashed_password=hashed_password,
             is_superuser=is_superuser
         )
-        
         return {
             "id": user.id,
             "username": user.username,
@@ -102,49 +118,83 @@ class AuthService:
             "is_superuser": is_superuser
         }
 
-    async def create_access_token(self, data: dict, expires_at: Optional[datetime] = None) -> str:
+
+    async def create_access_token(self, data: dict, audience: Optional[str] = None) -> tuple[str, dict]:
         """Crée un nouveau token JWT"""
         to_encode = data.copy()
-        # S'assurer que expires_at est en UTC
-        if expires_at is None:
-            expires_at = datetime.now(timezone.utc) + timedelta(minutes=self.__access_token_expire_minutes)
-        if expires_at.tzinfo is None:
-            expires_at = expires_at.replace(tzinfo=timezone.utc)
-        to_encode.update({
-            "exp": int(expires_at.timestamp()),
-            "type": "access"
-        })
-        return jwt.encode(to_encode, self.__secret_key, algorithm=self.__algorithm)
+        return await self.create_jwt_token(to_encode, is_refresh_token=False, audience=audience)
 
-    async def create_refresh_token(self, data: dict) -> str:
+    async def create_refresh_token(self, data: dict, audience: str) -> tuple[str, dict]:
         """Crée un nouveau refresh token à usage unique"""
         to_encode = data.copy()
-        expire = datetime.now(timezone.utc) + timedelta(days=self.__refresh_token_expire_days)
-        to_encode.update({
-            "exp": int(expire.timestamp()),
-            "type": "refresh"
-        })
-        
-        # Créer un JTI unique pour le refresh token
-        jti = str(uuid4())
-        to_encode.update({
-            "jti": jti
-        })
-        
+        token, payload = await self.create_jwt_token(to_encode, is_refresh_token=True, audience=audience)
+
         # Stocker le JTI dans la base de données
         await self.db_service.create_revoked_token(
-            jti=jti,
-            expires_at=expire,
+            jti=payload["jti"],
+            expires_at=payload["expire"],
             revoked_by="",  # Non révoqué initialement
             device_info=None
         )
-        
-        return jwt.encode(to_encode, self.__secret_key, algorithm=self.__algorithm)
+        return token, payload
 
-    async def verify_token(self, token: str, invitation_code: Optional[str] = None) -> Optional[dict]:
+    async def create_jwt_token(self, payload: dict, audience: str, is_refresh_token: bool = False) -> tuple[str, dict]:
+        try:
+            payload['aud'] = audience
+
+            payload['type'] = 'refresh' if is_refresh_token else 'access'
+
+            now = datetime.now(timezone.utc)
+            if is_refresh_token:
+                expire = payload.pop("expire", now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
+            else:
+                expire = payload.pop("expire", now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+            payload['exp'] = payload.get('exp', int(expire.timestamp()))
+            payload['iss'] = settings.JWT_ISSUER
+
+            if is_refresh_token and 'jti' not in payload:
+                payload['jti'] = str(uuid.uuid4())
+
+
+            token = jwt.encode(
+                payload=payload,
+                key=self.__secret_key,
+                algorithm=settings.JWT_ALGORITHM
+            )
+            payload["expire"] = expire
+            logger.info(f"JWT token created for subject: {payload.get('sub')} and audience: {payload.get('aud', 'default')}")
+            return token, payload.copy()
+        except Exception as e:
+            logger.error(f"JWT creation error: {e}")
+            raise UnauthorizedError(f"Failed to create token: {e}")
+
+    async def decode_jwt_token(self, token: str, audience: str) -> dict:
+        try:
+            payload = jwt.decode(
+                token,
+                key=self.__public_key,
+                options={
+                    "verify_signature": True,
+                    "verify_exp": True,
+                    "verify_iss": True,
+                    "verify_aud": True
+                },
+                issuer=settings.JWT_ISSUER,
+                audience=audience,
+                algorithms=[settings.JWT_ALGORITHM]
+            )
+            return payload
+        except ExpiredSignatureError:
+            logger.warning("JWT token expired")
+            raise UnauthorizedError("Token has expired")
+        except Exception as e:
+            logger.error(f"JWT validation error: {e}")
+            raise UnauthorizedError("Invalid token")
+
+    async def verify_token(self, token: str, audience: str, invitation_code: Optional[str] = None) -> Optional[dict]:
         """Vérifie la validité d'un token"""
         try:
-            payload = jwt.decode(token, self.__secret_key, algorithms=self.__algorithm)
+            payload = await self.decode_jwt_token(token, audience=audience)
             
             exp = payload.get("exp")
             if exp is None or datetime.fromtimestamp(exp, tz=timezone.utc) < datetime.now(timezone.utc):
@@ -171,55 +221,45 @@ class AuthService:
                     return None
                     
             return payload
-        except JWTError as error:
-            print(error)
+        except PyJWTError as error:
+            logger.error(error)
             return None
 
-    async def refresh_access_token(self, payload: dict, device_info: Optional[dict] = None, expires_at: Optional[datetime] = None) -> dict:
+    async def refresh_access_token(self, payload: dict, audience: str, device_info: Optional[dict] = None) -> dict:
         """Rafraîchit un token d'accès en utilisant un refresh token"""
         try:
-            # Vérifier que c'est bien un refresh token
             if payload.get("type") != "refresh":
-                raise JWTError("Not a refresh token")
-            
-            # Vérifier que le token n'est pas expiré
-            exp = payload.get("exp")
-            if exp is None or datetime.fromtimestamp(exp, tz=timezone.utc) < datetime.now(timezone.utc):
-                raise JWTError("Token has expired")
-            
-            # Vérifier que le refresh token n'a pas été révoqué
+                raise PyJWTError("Invalid token type")
+
             jti = payload.get("jti")
             if not jti:
-                raise JWTError("Invalid token: no JTI")
+                raise PyJWTError("Invalid token: no JTI")
                 
             revoked_token = await self.db_service.get_revoked_token(jti)
             if not revoked_token:
-                raise JWTError("Token not found in database")
+                raise PyJWTError("Token not found in database")
             if revoked_token.revoked_by:
-                raise JWTError("Token has been revoked")
-            
+                raise PyJWTError("Token has been revoked")
+
             # Récupérer les données de l'utilisateur
             user_data = {
                 "sub": payload.get("sub"),
                 "is_superuser": payload.get("is_superuser", False)
             }
-            
+
             if device_info:
                 user_data["device_info"] = device_info
-            
-            # Créer un nouveau access token et un nouveau refresh token avec un nouveau JTI
-            if expires_at is None:
-                expires_at = datetime.now(timezone.utc) + timedelta(minutes=self.__access_token_expire_minutes)
-                
-            new_access_token = await self.create_access_token(user_data, expires_at)
-            new_refresh_token = await self.create_refresh_token(user_data)  # Ceci créera automatiquement un nouveau JTI
-            
+
+            new_access_token, payload_access_token = await self.create_access_token(user_data, audience=audience)
+            new_refresh_token, _ = await self.create_refresh_token(user_data, audience=audience)
+
             return {
                 "access_token": new_access_token,
                 "refresh_token": new_refresh_token,
-                "token_type": "bearer"
+                "token_type": "bearer",
+                "expires_at": payload_access_token.get("exp")
             }
-        except JWTError as e:
+        except PyJWTError as e:
             raise UnauthorizedError(
                 message=f"Could not validate credentials: {str(e)}"
             )

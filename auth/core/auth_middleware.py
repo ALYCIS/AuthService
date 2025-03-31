@@ -1,21 +1,30 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
+
 from auth.core.config import settings
 from auth.services.auth_service import AuthService
+from auth.settings import DEBUG
+
 
 async def verify_token(request: Request, call_next):
     """
     Middleware pour vérifier le token Bearer sur toutes les routes sauf les endpoints publics.
     """
+    auth_service = AuthService()
+
+    # vérifie la validité de la requête
+    service_name = request.headers.get("X-Service-Name")
+    if not DEBUG and settings.JWT_SERVER_HOST in request.url.hostname:
+        await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
     path = request.url.path
-    method = request.method
+    audience = service_name if service_name in settings.TRUSTED_SERVICES else settings.JWT_SERVER_AUDIENCE
+    request.state.audience = audience
     
     # Initialiser token_data à None par défaut
     request.state.token_data = None
     
     # Autoriser toutes les requêtes OPTIONS (pour CORS)
-
-    if method == "OPTIONS":
+    if request.method == "OPTIONS":
         return await call_next(request)
     
     if any(path.startswith(public_path) for public_path in settings.PUBLIC_ENDPOINTS):
@@ -30,12 +39,8 @@ async def verify_token(request: Request, call_next):
             )
         
         token = auth_header.split(" ")[1]
-        
         invitation_code = request.query_params.get("invitation_code")
-        
-        auth_service = AuthService()
-        payload = await auth_service.verify_token(token, invitation_code)
-        
+        payload = await auth_service.verify_token(token, audience=audience, invitation_code=invitation_code)
         if not payload:
             return JSONResponse(
                 status_code=401,

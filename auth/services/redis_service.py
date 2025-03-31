@@ -46,6 +46,11 @@ class RedisService(metaclass=Singleton):
                 raise
         return self._client
 
+    def validate_request_id(self, service_name: str, request_id: str) -> bool:
+        """Vérifie la présence de l'UUID"""
+        key = f"req:{service_name}:{request_id.split(':')[-1]}"
+        return self.exists(key)
+
     def is_connected(self) -> bool:
         """
         Vérifie si la connexion à Redis est active

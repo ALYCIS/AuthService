@@ -39,5 +39,10 @@ ENV WORKERS=1
 ENV LOG_LEVEL=INFO
 ENV LOG_DIRECTORY=/var/log/auth
 
+# Make entrypoint executable
+RUN chmod +x ./scripts/entrypoint.sh
+
 # Commande par défaut
-CMD ["uv", "run", "__main__.py"]
+#CMD ["uv", "run", "__main__.py"]
+
+ENTRYPOINT ["./scripts/entrypoint.sh"]

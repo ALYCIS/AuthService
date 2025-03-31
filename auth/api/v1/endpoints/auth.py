@@ -2,18 +2,17 @@ from fastapi import APIRouter, Depends, status, Request
 from fastapi.security import HTTPBasicCredentials
 from auth.api.v1.schemas.auth import Token, User, UserCreate
 from auth.api.v1.schemas.invitation_code import InvitationCodeCreate, InvitationCodeResponse
-from auth.core.config import settings
 from auth.core.exceptions import BadRequestError, UnauthorizedError
 from auth.services.auth_service import AuthService
 from auth.core.security import security, security_basic_auth
 from auth.core.decorators import require_superuser, handle_exceptions
-from datetime import datetime, timedelta, timezone
 
 router = APIRouter()
 
 @router.post("/token", response_model=Token)
 @handle_exceptions
 async def login_for_access_token(
+    request: Request,
     credentials: HTTPBasicCredentials = Depends(security_basic_auth),
     auth_service: AuthService = Depends(),
 ):
@@ -32,24 +31,15 @@ async def login_for_access_token(
         "sub": user.username,
         "is_superuser": user.is_superuser
     }
-
-    # Calculer l'expiration une seule fois
-    expires_delta = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    expires_at = datetime.now(timezone.utc) + expires_delta
-    
-    # Créer les tokens avec la même expiration
-    access_token = await auth_service.create_access_token(
-        data=data,
-        expires_at=expires_at
-    )
-    refresh_token = await auth_service.create_refresh_token(data=data)
-
+    access_token, payload = await auth_service.create_jwt_token(payload=data, audience=request.state.audience)
+    r_token, payload = await auth_service.create_refresh_token(data=data, audience=request.state.audience)
     return {
         "access_token": access_token,
-        "refresh_token": refresh_token,
+        "refresh_token": r_token,
         "token_type": "bearer",
-        "expires_at": int(expires_at.timestamp())
+        "expires_at": payload["exp"]
     }
+
 
 @router.post("/refresh", response_model=Token)
 @handle_exceptions
@@ -60,21 +50,12 @@ async def refresh_token(
     auth_service: AuthService = Depends()
 ):
     """
-    Rafraîchit un token d'accès en utilisant un refresh token
+    Rafraîchit un token d'accès.
     """
-    # Calculer l'expiration une seule fois
-    expires_delta = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    expires_at = datetime.now(timezone.utc) + expires_delta
-    
-    token_data = await auth_service.refresh_access_token(
+    return await auth_service.refresh_access_token(
         request.state.token_data,
-        expires_at=expires_at
+        audience=request.state.audience
     )
-    
-    # Utiliser la même expiration
-    token_data["expires_at"] = int(expires_at.timestamp())
-    
-    return token_data
 
 @router.post("/register", response_model=User)
 @handle_exceptions
