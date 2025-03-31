@@ -35,7 +35,7 @@ help:
 # Construction de l'image Docker
 build:
 	@echo "$(YELLOW)Construction de l'image Docker $(IMAGE_NAME):$(TAG)...$(NC)"
-	docker secret create auth_jwt_private_key /secrets/private_key.pem
+	docker secret create auth_jwt_private_key ./secrets/private_key.pem
 	@DOCKER_BUILDKIT=1 docker build --secret id=auth_jwt_private_key.pem,src=./secrets/private_key.pem -t $(IMAGE_NAME):$(TAG) .
 	@echo "$(GREEN)Image Docker construite avec succès!$(NC)"
 
@@ -52,7 +52,8 @@ deploy: clean build
 	@echo "$(YELLOW)Vérification de l'initialisation de Docker Swarm...$(NC)"
 	@docker node ls > /dev/null 2>&1 || (echo "$(YELLOW)Docker Swarm n'est pas initialisé. Initialisation...$(NC)" && docker swarm init)
 	@echo "$(YELLOW)Vérification du réseau traefik-public...$(NC)"
-	@docker network ls | grep traefik-public > /dev/null || (echo "$(YELLOW)Création du réseau traefik-public...$(NC)" && docker stack deploy -c traefik/traefik-network.yml $TRAEFIK_STACK)
+	@docker network ls | grep traefik-public > /dev/null || (echo "$(YELLOW)Création du réseau traefik-public...$(NC)" )
+	@docker stack deploy -c traefik/traefik-network.yml $TRAEFIK_STACK
 	@echo "$(YELLOW)Vérification du volume partagé shared-excel-files...$(NC)"
 	@docker volume ls | grep shared-excel-files > /dev/null || (echo "$(YELLOW)Création du volume partagé shared-excel-files...$(NC)" && docker volume create shared-excel-files)
 	@echo "$(YELLOW)Déploiement du stack $(STACK_NAME)...$(NC)"
