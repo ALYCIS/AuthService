@@ -136,7 +136,6 @@ async def google_callback(request: Request):
                                                                                                         cli_url,
                                                                                                         token_response
                                                                                                         )
-    print("----------------redis, user_id, token_id, access_token", redis_user_id, redis_token_id, access_token, "----------------")
 
     # Log pour le débogage
     return RedirectResponse(

@@ -162,7 +162,6 @@ class GoogleAuthService:
         try:
             # Essayer de récupérer l'utilisateur par email
             user = await self.user_service.db_service.get_user_by_email(google_user.email)
-            print(f"-------------- (auth or create user) --------------Utilisateur trouvé: {user}")
         except Exception:
             # L'utilisateur n'existe pas, le créer
             username = google_user.email.split('@')[0]
@@ -213,9 +212,7 @@ class GoogleAuthService:
         user_data = user.to_redis()
         # Stocker le token dans Redis
         token_success = redis_service.set(redis_id_token, token_data)
-        print("------------------ (auth or create user) --------------token_success: ", token_success)
         user_data_success = redis_service.set(redis_id_user, user_data)
-        print("------------------ (auth or create user) --------------user_data_success: ", user_data_success)
         success = token_success and user_data_success
         assert success, f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}"
         if not success:
@@ -224,5 +221,4 @@ class GoogleAuthService:
                 detail=f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}"
             )
         logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
-        print(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
         return redis_id_token, redis_id_user, access_token

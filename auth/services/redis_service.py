@@ -65,7 +65,6 @@ class RedisService(metaclass=Singleton):
             return False
 
     def set(self, key: str, value: Any, expiry: Optional[int] = None) -> bool:
-        print("------------ begun DEBUG: ----------------", key, ":", value)
         if not self.is_connected:
             logger.debug("Client Redis non disponible, opération ignorée")
             print("------------------> Client Redis non disponible, opération ignorée --------------------->")
@@ -80,7 +79,6 @@ class RedisService(metaclass=Singleton):
             expiry = redis_settings.token_expiry
 
         self.client.set(key, value, ex=expiry)
-        print("------------fin DEBUG: ----------------", self.client.get(key))
         return self.get(key) is not None
 
     def get(self, key: str, as_json: bool = True) -> Union[Dict, str, None]:

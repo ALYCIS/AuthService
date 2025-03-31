@@ -14,7 +14,6 @@ async def verify_token(request: Request, call_next):
 
     # vérifie la validité de la requête
     service_name = request.headers.get("X-Service-Name")
-    print("------- headers: ", request.headers)
     path = request.url.path
     audience = service_name if service_name in settings.TRUSTED_SERVICES else settings.JWT_SERVER_AUDIENCE
     request.state.audience = audience
