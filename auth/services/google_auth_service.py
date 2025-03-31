@@ -196,7 +196,7 @@ class GoogleAuthService:
         redis_id_token = f'{USER_TOKEN_PREFIX}{user_id}'
         redis_id_user = f'{USER_DATA_PREFIX}{user_id}'
 
-        access_token = await self.auth_service.create_access_token(
+        access_token, _ = await self.auth_service.create_access_token(
             data={"sub": user.username, "user_id": redis_id_user, "token_id": redis_id_token},
             audience=audiance #"client_url"
         )
