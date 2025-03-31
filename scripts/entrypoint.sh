@@ -1,3 +1,5 @@
+#!/bin/sh
+
 if [ -f /run/secrets/private_key.pem ]; then
     export PRIVATE_KEY_PATH="/run/secrets/private_key.pem"
     export PUBLIC_KEY_PATH="/app/secrets/public_key.pem"
@@ -8,4 +10,4 @@ else
 fi
 
 echo "Starting the application..."
-uv run __main__.py
+exec uv run __main__.py
