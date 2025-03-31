@@ -28,19 +28,7 @@ async def verify_token(request: Request, call_next):
     if any(path.startswith(public_path) for public_path in settings.PUBLIC_ENDPOINTS):
         return await call_next(request)
 
-    print("request url hostname", request.url.hostname)
-    print("request client hostname", request.client.host)
-    user_agent = request.headers.get("User-Agent", "").lower()
-    print("user agent", user_agent)
-    referer = request.headers.get("Referer", "").lower()
-    print("referer", referer)
-    print("request.client.host", request.client.host)
-    print("request.client", request.scope["client"][0])
-    print("request.client", request.scope["client"])
-    print("request.server", request.scope["server"][0])
-    print("request.server", request.scope["server"])
-
-    if not DEBUG and request.client.host != request.scope["server"][0]:
+    if not DEBUG:
         await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
 
     try:
