@@ -66,7 +66,7 @@ if [ "$deploy_stack" = "o" ] || [ "$deploy_stack" = "O" ]; then
     
     if [ $? -ne 0 ]; then
         echo -e "${YELLOW}Création du réseau traefik-public...${NC}"
-        docker stack deploy -c traefik/traefik-network.yml $TRAEFIK_STACK
+        docker stack deploy -c traefik/traefik-network.yml $(TRAEFIK_STACK)
     fi
     
     echo -e "${YELLOW}Déploiement du stack ${STACK_NAME}...${NC}"
