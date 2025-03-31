@@ -14,7 +14,10 @@ async def verify_token(request: Request, call_next):
 
     # vérifie la validité de la requête
     service_name = request.headers.get("X-Service-Name")
-    if not DEBUG and settings.JWT_SERVER_HOST in request.url.hostname:
+    print("request url hostname", request.url.hostname)
+    print("request client hostname", request.client.host)
+    if not DEBUG and settings.SERVER_HOST in request.url.hostname:
+        print("---------validation service---------")
         await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
     path = request.url.path
     audience = service_name if service_name in settings.TRUSTED_SERVICES else settings.JWT_SERVER_AUDIENCE
