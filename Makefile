@@ -35,7 +35,7 @@ help:
 # Construction de l'image Docker
 build:
 	@echo "$(YELLOW)Construction de l'image Docker $(IMAGE_NAME):$(TAG)...$(NC)"
-	@DOCKER_BUILDKIT=1 docker build --secret id=private_key.pem,src=./scripts/private_key.pem -t $(IMAGE_NAME):$(TAG) .
+	@DOCKER_BUILDKIT=1 docker build --secret id=private_key.pem,src=./secrets/private_key.pem -t $(IMAGE_NAME):$(TAG) .
 	@echo "$(GREEN)Image Docker construite avec succès!$(NC)"
 
 # Pousser l'image vers Docker Hub
