@@ -123,6 +123,7 @@ class AuthService:
     async def create_access_token(self, data: dict, audience: Optional[str] = None) -> tuple[str, dict]:
         """Crée un nouveau token JWT"""
         to_encode = data.copy()
+        print("@@@-------data, audience -----------@@@@", audience, data)
         return await self.create_jwt_token(to_encode, is_refresh_token=False, audience=audience)
 
     async def create_refresh_token(self, data: dict, audience: str) -> tuple[str, dict]:
