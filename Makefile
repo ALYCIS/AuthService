@@ -7,6 +7,7 @@ STACK_NAME := auth-stack
 SERVICE_NAME := auth-service
 SERVICE_NAME_REDIS := redis-service
 TRAEFIK_STACK := traefik
+JWT_SECRET_STACK := auth_jwt_private_key
 
 # Couleurs pour les messages
 GREEN := \033[0;32m
@@ -35,8 +36,8 @@ help:
 # Construction de l'image Docker
 build:
 	@echo "$(YELLOW)Construction de l'image Docker $(IMAGE_NAME):$(TAG)...$(NC)"
-	docker secret create auth_jwt_private_key ./secrets/private_key.pem
-	@DOCKER_BUILDKIT=1 docker build --secret id=auth_jwt_private_key.pem,src=./secrets/private_key.pem -t $(IMAGE_NAME):$(TAG) .
+	docker secret create $JWT_SECRET_STACK ./secrets/private_key.pem
+	@DOCKER_BUILDKIT=1 docker build --secret id=$JWT_SECRET_STACK,src=./secrets/private_key.pem -t $(IMAGE_NAME):$(TAG) .
 	@echo "$(GREEN)Image Docker construite avec succès!$(NC)"
 
 # Pousser l'image vers Docker Hub
@@ -66,8 +67,12 @@ deploy: clean build
 clean:
 	@echo "$(YELLOW)Suppression du stack $(STACK_NAME)...$(NC)"
 	@docker stack rm $(STACK_NAME) || true
+	@echo "$(YELLOW)Suppression du secret $(JWT_SECRET_STACK)...$(NC)"
+	@docker secret rm JWT_SECRET_STACK || true
 	@echo "$(YELLOW)Attente de la suppression complète des services...$(NC)"
 	@sleep 10
+	@echo "$(YELLOW)Suppression des volumes non utilisés...$(NC)"
+	@docker volume prune -f
 	@echo "$(YELLOW)Suppression des volumes non utilisés...$(NC)"
 	@docker volume prune -f
 	@echo "$(YELLOW)Suppression des images non utilisées...$(NC)"
