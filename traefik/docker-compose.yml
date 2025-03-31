@@ -37,7 +37,7 @@ services:
       - auth-logs:/var/log/auth
       - auth-excel-files:/data/excel_files
     secrets:
-      - source: private_key
+      - source: auth_jwt_private_key
         target: private_key.pem
     environment:
       - PYTHONUNBUFFERED=1
@@ -104,7 +104,7 @@ networks:
     external: true
 
 secrets:
-  private_key:
+  auth_jwt_private_key:
     external: true
 
 volumes:
