@@ -16,8 +16,8 @@ class BackendSettings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     DESCRIPTION: str = "auth API - Une API pour la gestion des authentifications"
     DOMAINE: str = "appsolutions224.com"
-    TRUSTED_SERVICES: List[str] = ["https://auth.appsolutions224.com/", "https://cra.appsolutions224.com/",
-                                   "https://fc25.appsolutions224.com/"] if not DEBUG else ["http://localhost:8000", "http://127.0.0.1:8000"]
+    TRUSTED_SERVICES: List[str] = ["https://auth.appsolutions224.com", "https://cra.appsolutions224.com",
+                                   "https://fc25.appsolutions224.com"] if not DEBUG else ["http://localhost:8000", "http://127.0.0.1:8000"]
     SERVER_HOST: str = "auth.appsolutions224.com"
     
     # Security
