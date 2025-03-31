@@ -16,8 +16,9 @@ async def verify_token(request: Request, call_next):
     service_name = request.headers.get("X-Service-Name")
     print("request url hostname", request.url.hostname)
     print("request client hostname", request.client.host)
-    if not DEBUG and settings.SERVER_HOST in request.url.hostname:
-        print("---------validation service---------")
+    user_agent = request.headers.get("User-Agent", "").lower()
+    print("user agent", user_agent)
+    if not DEBUG and user_agent != "swagger-ui":
         await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
     path = request.url.path
     audience = service_name if service_name in settings.TRUSTED_SERVICES else settings.JWT_SERVER_AUDIENCE
