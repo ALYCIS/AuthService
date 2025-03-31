@@ -62,6 +62,7 @@ deploy: clean build
 	@echo "$(GREEN)Stack déployé avec succès!$(NC)"
 	@echo "$(YELLOW)État du déploiement:$(NC)"
 	@docker stack services $(STACK_NAME)
+	@echo "Application CRA déployée avec succès sur https://auth.appsolutions224.com/docs#/"
 
 # Nettoyer les ressources
 clean:

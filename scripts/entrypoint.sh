@@ -8,6 +8,6 @@ else
     echo "Error: /run/secrets/private_key.pem file not found"
     exit 1
 fi
-
+echo "volume mounted: $(ls -la /data/excel_files)"
 echo "Starting the application..."
 exec uv run __main__.py
