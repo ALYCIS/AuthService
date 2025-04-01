@@ -1,6 +1,7 @@
 import base64
 import json
 import logging
+import os.path
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.mime.application import MIMEApplication
@@ -25,18 +26,6 @@ class GmailService:
     
     @staticmethod
     def create_gmail_service(access_token: Union[str, Dict]):
-        """
-        Crée un service Gmail à partir d'un token d'accès ou d'un dictionnaire de credentials
-        
-        Args:
-            access_token: Token d'accès Google avec les permissions Gmail ou dictionnaire de credentials complet
-            
-        Returns:
-            Service Gmail
-            
-        Raises:
-            UnauthorizedError: Si le token n'a pas les permissions nécessaires
-        """
         try:
             # Vérifier si access_token est une chaîne JSON
             if isinstance(access_token, str) and access_token.strip().startswith('{'):
@@ -79,21 +68,6 @@ class GmailService:
                       cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None, 
                       html_content: Optional[str] = None,
                       excel_attachment: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-        """
-        Crée un message email au format attendu par l'API Gmail
-        
-        Args:
-            sender: Adresse email de l'expéditeur
-            to: Adresse(s) email du/des destinataire(s)
-            subject: Sujet de l'email
-            message_text: Contenu texte de l'email
-            cc: Liste des destinataires en copie
-            bcc: Liste des destinataires en copie cachée
-            html_content: Contenu HTML de l'email (optionnel)
-            
-        Returns:
-            Message au format attendu par l'API Gmail
-        """
         message = MIMEMultipart('alternative')
         message['From'] = sender
         message['To'] = to
@@ -133,7 +107,6 @@ class GmailService:
             attachment_part.add_header('Content-Type', content_type)
             message.attach(attachment_part)
             
-        # Encoder le message en base64 pour l'API Gmail
         raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode('utf-8')
         return {'raw': raw_message}
     
@@ -142,26 +115,6 @@ class GmailService:
                         cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
                         html_content: Optional[str] = None,
                         excel_attachment: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-        """
-        Envoie un email via l'API Gmail
-        
-        Args:
-            access_token: Token d'accès Google avec les permissions Gmail
-            sender: Adresse email de l'expéditeur
-            to: Adresse(s) email du/des destinataire(s)
-            subject: Sujet de l'email
-            message_text: Contenu texte de l'email
-            cc: Liste des destinataires en copie
-            bcc: Liste des destinataires en copie cachée
-            html_content: Contenu HTML de l'email (optionnel)
-            
-        Returns:
-            Réponse de l'API Gmail
-            
-        Raises:
-            UnauthorizedError: Si le token n'a pas les permissions nécessaires
-            BadRequestError: Si l'envoi de l'email échoue
-        """
         try:
             # Afficher des informations de débogage sur le token
             if isinstance(access_token, str) and access_token.strip().startswith('{'):
@@ -174,7 +127,11 @@ class GmailService:
                           f"Scopes: {token_info.get('scopes')}")
                 except:
                     logger.error("Impossible de parser les informations du token")
-                    
+            if os.path.exists(excel_attachment.get('filename')):
+                logger.info(f"Pièce jointe Excel trouvée: {excel_attachment.get('filename')}")
+                with open(excel_attachment.get('filename'), 'rb') as file:
+                    excel_attachment['content'] = base64.b64encode(file.read()).decode('utf-8')
+                excel_attachment['filename'] = os.path.basename(excel_attachment.get('filename'))
             service = GmailService.create_gmail_service(access_token)
             message = GmailService.create_message(
                 sender=sender,
@@ -208,28 +165,6 @@ class GmailService:
                                   cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
                                   html_content: Optional[str] = None,
                                   excel_attachment: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-        """
-        Envoie un email via l'API Gmail en utilisant le token stocké dans Redis pour un utilisateur
-        
-        Args:
-            user_id: ID de l'utilisateur dont on veut utiliser le token
-            sender: Adresse email de l'expéditeur
-            to: Adresse(s) email du/des destinataire(s)
-            subject: Sujet de l'email
-            message_text: Contenu texte de l'email
-            cc: Liste des destinataires en copie
-            bcc: Liste des destinataires en copie cachée
-            html_content: Contenu HTML de l'email (optionnel)
-            excel_attachment: Informations sur la pièce jointe Excel (optionnel)
-            
-        Returns:
-            Réponse de l'API Gmail
-            
-        Raises:
-            NotFoundError: Si aucun token n'est trouvé pour l'utilisateur
-            UnauthorizedError: Si le token n'a pas les permissions nécessaires
-            BadRequestError: Si l'envoi de l'email échoue
-        """
         # Vérifier que Redis est connecté
         if not redis_service.is_connected():
             raise BadRequestError("Service de cache non disponible")
@@ -243,9 +178,7 @@ class GmailService:
         scopes = token_data.get('scopes', [])
         if not any('gmail.send' in scope for scope in scopes):
             logger.warning(f"Le token de l'utilisateur {user_id} ne contient pas les permissions pour envoyer des emails")
-            # On continue quand même, car le token pourrait avoir les permissions malgré tout
-        
-        # Envoyer l'email avec le token récupéré
+
         return await GmailService.send_email(
             access_token=token_data,
             sender=sender,

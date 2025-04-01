@@ -7,7 +7,7 @@ class ExcelAttachment(BaseModel):
     Schéma pour une pièce jointe Excel
     """
     filename: str = Field(..., description="Nom du fichier Excel (doit se terminer par .xlsx ou .xls)")
-    content: str = Field(..., description="Contenu du fichier encodé en base64")
+    content: str = Field(None, description="Contenu du fichier encodé en base64")
     
     @validator('filename')
     def validate_excel_filename(cls, v):
