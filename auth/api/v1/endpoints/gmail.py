@@ -1,5 +1,5 @@
 import logging
-from fastapi import APIRouter, Depends, Request, Path
+from fastapi import APIRouter, Depends, Request
 from fastapi.security import HTTPBearer
 
 from auth.api.v1.schemas.gmail import SendEmailRequest, SendEmailResponse

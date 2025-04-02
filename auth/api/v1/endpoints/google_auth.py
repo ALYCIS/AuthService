@@ -1,7 +1,7 @@
 import logging
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException, Depends
 from fastapi.responses import RedirectResponse
 from pydantic import HttpUrl
 
@@ -14,6 +14,7 @@ from auth.api.v1.schemas.oauth import (
     GoogleTokenVerifyResponse
 )
 from auth.api.v1.schemas.common import ErrorResponse, AuthErrorResponse, ResponseExamples
+from auth.core.security import security
 from auth.core.settings.google_oauth import google_oauth_settings
 from auth.services.google_auth_service import GoogleAuthService
 from auth.core.exceptions import UnauthorizedError, BadRequestError
@@ -34,7 +35,7 @@ router = APIRouter(
 google_auth_service = GoogleAuthService()
 
 
-@router.get("/auth", response_model=OAuthResponse,
+@router.post("/auth", response_model=OAuthResponse,
          responses={
              200: {
                  "description": "URL d'authentification Google générée avec succès",
@@ -51,7 +52,7 @@ google_auth_service = GoogleAuthService()
              403: {"description": "Permissions insuffisantes", "model": ErrorResponse}
          })
 @handle_exceptions
-async def google_auth(scope_type: str = "basic", state: str = None):
+async def google_auth(auth_request: OAuthRequest, token: str = Depends(security)):
     """
     Initie le flux d'authentification Google OAuth
     
@@ -72,8 +73,8 @@ async def google_auth(scope_type: str = "basic", state: str = None):
     
     auth_url = google_auth_service.get_authorization_url(
         redirect_uri=callback_url,
-        state=state,
-        scope_type=scope_type
+        state=auth_request.state,
+        scope_type=auth_request.scope_type
     )
     
     return OAuthResponse(auth_url=HttpUrl(auth_url))
