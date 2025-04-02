@@ -68,7 +68,7 @@ class BackendSettings(BaseSettings):
         "/.well-known/",   # Well-known files
         "/static/",        # Autres fichiers statiques
         "/health",        # Autres fichiers statiques
-        "/api/v1/gmail/send"  # Endpoint d'envoi d'email (utilise un token d'email)
+        #"/api/v1/gmail/send"  # Endpoint d'envoi d'email (utilise un token d'email)
     ]
 
     # Configuration des middlewares
