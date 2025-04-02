@@ -52,7 +52,7 @@ google_auth_service = GoogleAuthService()
              403: {"description": "Permissions insuffisantes", "model": ErrorResponse}
          })
 @handle_exceptions
-async def google_auth(auth_request: OAuthRequest, token: str = Depends(security)):
+async def google_auth(auth_request: OAuthRequest):
     """
     Initie le flux d'authentification Google OAuth
     
