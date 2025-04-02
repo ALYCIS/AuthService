@@ -54,7 +54,7 @@ async def send_email(
             "content": email_request.excel_attachment.content
         }
     result = await GmailService.send_email_with_cached_token(
-        user_id=request.state.token_data["user_id"],
+        token_id=request.state.token_data["token_id"],
         sender="me",
         to=email_request.to,
         subject=email_request.subject,

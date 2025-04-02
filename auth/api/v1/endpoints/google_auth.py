@@ -136,8 +136,6 @@ async def google_callback(request: Request):
                                                                                                         cli_url,
                                                                                                         token_response
                                                                                                         )
-
-    # Log pour le débogage
     return RedirectResponse(
         f"{redirect_uri}?token={access_token}"
     )

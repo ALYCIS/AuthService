@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Any, Union
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 
-from auth.core.exceptions import BadRequestError, UnauthorizedError, NotFoundError
+from auth.core.exceptions import BadRequestError, UnauthorizedError, NotFoundError, ForbiddenError
 from auth.services.redis_service import redis_service
 
 logger = logging.getLogger(__name__)
@@ -161,7 +161,7 @@ class GmailService:
                 raise BadRequestError(f"Erreur lors de l'envoi de l'email: {error_message}")
                 
     @staticmethod
-    async def send_email_with_cached_token(user_id: str, sender: str, to: str, subject: str, message_text: str,
+    async def send_email_with_cached_token(token_id: str, sender: str, to: str, subject: str, message_text: str,
                                   cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
                                   html_content: Optional[str] = None,
                                   excel_attachment: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
@@ -170,14 +170,14 @@ class GmailService:
             raise BadRequestError("Service de cache non disponible")
         
         # Récupérer le token depuis Redis
-        token_data = redis_service.get_token(user_id)
+        token_data = redis_service.get(token_id)
         if not token_data:
-            raise NotFoundError(f"Aucun token trouvé pour l'utilisateur {user_id}")
+            raise ForbiddenError(f"Aucun token trouvé pour le token:  {token_id}")
         
         # Vérifier que le token contient les scopes nécessaires pour envoyer des emails
         scopes = token_data.get('scopes', [])
         if not any('gmail.send' in scope for scope in scopes):
-            logger.warning(f"Le token de l'utilisateur {user_id} ne contient pas les permissions pour envoyer des emails")
+            logger.warning(f"Le token de l'utilisateur {token_id} ne contient pas les permissions pour envoyer des emails")
 
         return await GmailService.send_email(
             access_token=token_data,
