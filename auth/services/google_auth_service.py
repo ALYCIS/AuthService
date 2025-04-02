@@ -51,7 +51,7 @@ class GoogleAuthService:
         # Déterminer le scope à utiliser en fonction du type demandé
         if scope_type == "email":
             # Scope étendu: authentification + infos utilisateur + envoi d'emails
-            scope = google_oauth_settings.google_email_scope #f"{google_oauth_settings.google_basic_scope} {google_oauth_settings.google_email_scope}"
+            scope = f"{google_oauth_settings.google_basic_scope} {google_oauth_settings.google_email_scope}"
         else:
             # Scope de base: authentification + infos utilisateur
             scope = google_oauth_settings.google_basic_scope
