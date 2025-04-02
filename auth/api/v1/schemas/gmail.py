@@ -12,7 +12,8 @@ class ExcelAttachment(BaseModel):
     @validator('filename')
     def validate_excel_filename(cls, v):
         if not v.lower().endswith(('.xlsx', '.xls')):
-            raise ValueError("Le fichier doit être au format Excel (.xlsx ou .xls)")
+            # Le fichier doit avoir une extension .xlsx ou .xls
+            raise ValueError(f"Le fichier doit être au format Excel (.xlsx ou .xls): {v}")
         return v
 
 

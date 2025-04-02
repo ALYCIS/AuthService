@@ -29,6 +29,9 @@ async def verify_token(request: Request, call_next):
         return await call_next(request)
 
     if not DEBUG:
+        print("DEBUG: ", DEBUG)
+        print("--------vérification de la validité du token-------------")
+        print(request.headers)
         await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
 
     try:
@@ -42,6 +45,8 @@ async def verify_token(request: Request, call_next):
         token = auth_header.split(" ")[1]
         invitation_code = request.query_params.get("invitation_code")
         payload = await auth_service.verify_token(token, audience=audience, invitation_code=invitation_code)
+        print("--------token valid -------------")
+        print(payload)
         if not payload:
             return JSONResponse(
                 status_code=401,
