@@ -5,7 +5,7 @@ from enum import Enum
 class ScopeType(str, Enum):
     """Enum pour les types de scopes disponibles"""
     BASIC = "basic"  # Scope de base (authentification + infos utilisateur)
-    EMAIL = "gmail.send"  # Scope étendu (authentification + infos utilisateur + envoi d'emails)
+    EMAIL = "email"  # Scope étendu (authentification + infos utilisateur + envoi d'emails)
 
 
 class OAuthRequest(BaseModel):
