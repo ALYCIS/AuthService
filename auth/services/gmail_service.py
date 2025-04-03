@@ -45,7 +45,7 @@ class GmailService:
                     # Si ce n'est pas un JSON valide, traiter comme un simple token
                     creds = Credentials(token=access_token)
             elif isinstance(access_token, dict):
-                # Si c'est déjà un dictionnaire
+                # Si c'est déjà un dictionnaire4
                 creds = Credentials(
                     token=access_token.get('token'),
                     refresh_token=access_token.get('refresh_token'),
@@ -58,7 +58,7 @@ class GmailService:
                 # Sinon, traiter comme un simple token
                 creds = Credentials(token=access_token)
                 
-            service = build('gmail', 'v1', credentials=creds)
+            service = build('gmail', 'v1', credentials=creds, cache_discovery=False)
             return service
         except Exception as e:
             raise UnauthorizedError(f"Impossible de créer le service Gmail: {str(e)}")
