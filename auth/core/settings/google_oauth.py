@@ -19,7 +19,7 @@ class GoogleOAuthSettings(BaseSettings):
     
     # Scopes disponibles
     google_basic_scope: str = "openid email profile"  # Scope de base pour l'authentification
-    google_email_scope: str = "https://www.googleapis.com/auth/gmail.send"  # Scope pour envoyer des emails
+    google_email_scope: str = "https://www.googleapis.com/auth/gmail.modify"  # Scope pour envoyer des emails
     
     # Scope par défaut (rétrocompatibilité)
     google_scope: str = "openid email profile"
