@@ -5,12 +5,12 @@ from auth.api.v1.schemas.whatsapp import SendWhatsAppRequest, SendWhatsAppRespon
 from auth.api.v1.schemas.common import ErrorResponse
 from auth.core.decorators import handle_exceptions
 from auth.core.security import security
-from auth.services.whatsapp_service import WhatsAppService
+from auth.services.messaging_factory import get_messaging_service, WHATSAPP_PROVIDER
 
 
 router = APIRouter(tags=["whatsapp"])
 logger = logging.getLogger(__name__)
-whatsapp_service = WhatsAppService()
+messaging_service = get_messaging_service()
 
 
 @router.post("/send", response_model=SendWhatsAppResponse,
@@ -49,7 +49,8 @@ async def send_whatsapp(
             "content": whatsapp_request.excel_attachment.content
         }
     
-    result = await whatsapp_service.send_message_with_cached_token(
+    result = await messaging_service.send_message_with_cached_token(
+        provider_name=WHATSAPP_PROVIDER,
         token_id=request.state.token_data["token_id"],
         recipient=whatsapp_request.phone_number,
         message_text=whatsapp_request.message,

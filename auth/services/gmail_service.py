@@ -11,14 +11,14 @@ from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 
 from auth.core.exceptions import BadRequestError, UnauthorizedError, NotFoundError, ForbiddenError
-from auth.services.messaging_service import MessagingService
+from auth.services.messaging_service import MessageProvider
 
 logger = logging.getLogger(__name__)
 
 
-class GmailService(MessagingService):
+class GmailProvider:
     """
-    Service pour gérer l'envoi d'emails via l'API Gmail
+    Fournisseur pour l'envoi d'emails via l'API Gmail
     
     Ce service permet d'envoyer des emails via l'API Gmail en utilisant soit un token d'accès
     fourni directement, soit un token stocké dans Redis pour un utilisateur donné.
@@ -45,7 +45,7 @@ class GmailService(MessagingService):
                     # Si ce n'est pas un JSON valide, traiter comme un simple token
                     creds = Credentials(token=access_token)
             elif isinstance(access_token, dict):
-                # Si c'est déjà un dictionnaire4
+                # Si c'est déjà un dictionnaire
                 creds = Credentials(
                     token=access_token.get('token'),
                     refresh_token=access_token.get('refresh_token'),
@@ -110,11 +110,11 @@ class GmailService(MessagingService):
         raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode('utf-8')
         return {'raw': raw_message}
     
-    async def send_message(self, access_token: Union[str, Dict], recipient: str, subject: str, message_text: str,
+    async def send_message(self, access_token: Union[str, Dict], recipient: str, subject: Optional[str], message_text: str,
                        cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
                        html_content: Optional[str] = None,
                        excel_attachment: Optional[Dict[str, str]] = None,
-                       sender: str = "me") -> Dict[str, Any]:
+                       sender: str = "me", **kwargs) -> Dict[str, Any]:
         try:
             # Afficher des informations de débogage sur le token
             if isinstance(access_token, str) and access_token.strip().startswith('{'):
@@ -127,9 +127,7 @@ class GmailService(MessagingService):
                           f"Scopes: {token_info.get('scopes')}")
                 except:
                     logger.error("Impossible de parser les informations du token")
-                    
-            # Valider et préparer la pièce jointe Excel
-            excel_attachment = self.validate_excel_attachment(excel_attachment)
+            
             service = self.create_gmail_service(access_token)
             message = self.create_message(
                 sender=sender,
@@ -157,38 +155,3 @@ class GmailService(MessagingService):
                 raise UnauthorizedError(f"Problème d'authentification: {error_message}")
             else:
                 raise BadRequestError(f"Erreur lors de l'envoi de l'email: {error_message}")
-                
-    async def send_message_with_cached_token(self, token_id: str, recipient: str, subject: str, message_text: str,
-                                  cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
-                                  html_content: Optional[str] = None,
-                                  excel_attachment: Optional[Dict[str, str]] = None,
-                                  sender: str = "me") -> Dict[str, Any]:
-        # Récupérer le token depuis Redis en utilisant la méthode de la classe parente
-        token_data = await super().send_message_with_cached_token(
-            token_id=token_id,
-            recipient=recipient,
-            subject=subject,
-            message_text=message_text,
-            cc=cc,
-            bcc=bcc,
-            html_content=html_content,
-            excel_attachment=excel_attachment,
-            sender=sender
-        )
-        
-        # Vérifier que le token contient les scopes nécessaires pour envoyer des emails
-        scopes = token_data.get('scopes', [])
-        if not any('gmail.send' in scope for scope in scopes):
-            logger.warning(f"Le token de l'utilisateur {token_id} ne contient pas les permissions pour envoyer des emails")
-
-        return await self.send_message(
-            access_token=token_data,
-            recipient=recipient,
-            subject=subject,
-            message_text=message_text,
-            cc=cc,
-            bcc=bcc,
-            html_content=html_content,
-            excel_attachment=excel_attachment,
-            sender=sender
-        )

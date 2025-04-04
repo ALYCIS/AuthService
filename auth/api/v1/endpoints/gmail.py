@@ -5,12 +5,12 @@ from auth.api.v1.schemas.gmail import SendEmailRequest, SendEmailResponse
 from auth.api.v1.schemas.common import ErrorResponse
 from auth.core.decorators import handle_exceptions
 from auth.core.security import security
-from auth.services.gmail_service import GmailService
+from auth.services.messaging_factory import get_messaging_service, GMAIL_PROVIDER
 
 
 router = APIRouter(tags=["gmail"])
 logger = logging.getLogger(__name__)
-gmail_service = GmailService()
+messaging_service = get_messaging_service()
 
 
 @router.post("/send", response_model=SendEmailResponse,
@@ -48,7 +48,8 @@ async def send_email(
             "filename": email_request.excel_attachment.filename,
             "content": email_request.excel_attachment.content
         }
-    result = await gmail_service.send_message_with_cached_token(
+    result = await messaging_service.send_message_with_cached_token(
+        provider_name=GMAIL_PROVIDER,
         token_id=request.state.token_data["token_id"],
         recipient=email_request.to,
         subject=email_request.subject,

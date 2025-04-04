@@ -5,13 +5,13 @@ from typing import Dict, Optional, Any, Union
 import httpx
 
 from auth.core.exceptions import BadRequestError, UnauthorizedError
-from auth.services.messaging_service import MessagingService
+from auth.services.messaging_service import MessageProvider
 from auth.core.settings.whatsapp import whatsapp_settings
 
 logger = logging.getLogger(__name__)
 
 
-class WhatsAppService(MessagingService):
+class WhatsAppProvider:
 
     async def send_message(
         self,
@@ -53,8 +53,7 @@ class WhatsAppService(MessagingService):
                 }
             }
             
-            # Valider et préparer la pièce jointe Excel
-            excel_attachment = self.validate_excel_attachment(excel_attachment)
+            # La validation de la pièce jointe Excel est maintenant gérée par le MessagingService
             
             # Si une pièce jointe Excel est fournie, l'envoyer comme document
             if excel_attachment:
@@ -109,48 +108,4 @@ class WhatsAppService(MessagingService):
             else:
                 raise BadRequestError(f"Erreur lors de l'envoi du message WhatsApp: {error_message}")
     
-    async def send_message_with_cached_token(
-        self,
-        token_id: str,
-        recipient: str,
-        subject: Optional[str] = None,
-        message_text: str = "",
-        excel_attachment: Optional[Dict[str, str]] = None,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Envoie un message WhatsApp en utilisant un token stocké dans Redis
-        
-        Args:
-            token_id: ID du token dans Redis
-            recipient: Numéro de téléphone du destinataire (format international sans +)
-            subject: Non utilisé pour WhatsApp, mais présent pour compatibilité avec l'interface
-            message_text: Contenu du message
-            excel_attachment: Dictionnaire contenant les informations sur la pièce jointe Excel
-            
-        Returns:
-            Résultat de l'envoi du message
-        """
-        # Récupérer le token depuis Redis en utilisant la méthode de la classe parente
-        token_data = await super().send_message_with_cached_token(
-            token_id=token_id,
-            recipient=recipient,
-            subject=subject,
-            message_text=message_text,
-            excel_attachment=excel_attachment,
-            **kwargs
-        )
-        
-        # Pour WhatsApp, nous avons besoin du token d'accès WhatsApp Business
-        whatsapp_token = whatsapp_settings.whatsapp_access_token
-        if not whatsapp_token:
-            raise UnauthorizedError("Token WhatsApp Business non configuré")
-        
-        return await self.send_message(
-            access_token=whatsapp_token,
-            recipient=recipient,
-            subject=subject,
-            message_text=message_text,
-            excel_attachment=excel_attachment,
-            **kwargs
-        )
+
