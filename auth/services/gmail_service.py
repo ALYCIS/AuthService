@@ -11,12 +11,12 @@ from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 
 from auth.core.exceptions import BadRequestError, UnauthorizedError, NotFoundError, ForbiddenError
-from auth.services.redis_service import redis_service
+from auth.services.messaging_service import MessagingService
 
 logger = logging.getLogger(__name__)
 
 
-class GmailService:
+class GmailService(MessagingService):
     """
     Service pour gérer l'envoi d'emails via l'API Gmail
     
@@ -110,11 +110,11 @@ class GmailService:
         raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode('utf-8')
         return {'raw': raw_message}
     
-    @staticmethod
-    async def send_email(access_token: Union[str, Dict], sender: str, to: str, subject: str, message_text: str,
-                        cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
-                        html_content: Optional[str] = None,
-                        excel_attachment: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    async def send_message(self, access_token: Union[str, Dict], recipient: str, subject: str, message_text: str,
+                       cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
+                       html_content: Optional[str] = None,
+                       excel_attachment: Optional[Dict[str, str]] = None,
+                       sender: str = "me") -> Dict[str, Any]:
         try:
             # Afficher des informations de débogage sur le token
             if isinstance(access_token, str) and access_token.strip().startswith('{'):
@@ -127,15 +127,13 @@ class GmailService:
                           f"Scopes: {token_info.get('scopes')}")
                 except:
                     logger.error("Impossible de parser les informations du token")
-            if os.path.exists(excel_attachment.get('filename')):
-                logger.info(f"Pièce jointe Excel trouvée: {excel_attachment.get('filename')}")
-                with open(excel_attachment.get('filename'), 'rb') as file:
-                    excel_attachment['content'] = base64.b64encode(file.read()).decode('utf-8')
-                excel_attachment['filename'] = os.path.basename(excel_attachment.get('filename'))
-            service = GmailService.create_gmail_service(access_token)
-            message = GmailService.create_message(
+                    
+            # Valider et préparer la pièce jointe Excel
+            excel_attachment = self.validate_excel_attachment(excel_attachment)
+            service = self.create_gmail_service(access_token)
+            message = self.create_message(
                 sender=sender,
-                to=to,
+                to=recipient,
                 subject=subject,
                 message_text=message_text,
                 cc=cc,
@@ -145,7 +143,7 @@ class GmailService:
             )
             
             # Envoyer le message
-            logger.info(f"Tentative d'envoi d'email à {to} avec le sujet '{subject}'")
+            logger.info(f"Tentative d'envoi d'email à {recipient} avec le sujet '{subject}'")
             result = service.users().messages().send(userId='me', body=message).execute()
             logger.info(f"Email envoyé avec succès, ID: {result.get('id')}")
             return result
@@ -160,33 +158,37 @@ class GmailService:
             else:
                 raise BadRequestError(f"Erreur lors de l'envoi de l'email: {error_message}")
                 
-    @staticmethod
-    async def send_email_with_cached_token(token_id: str, sender: str, to: str, subject: str, message_text: str,
+    async def send_message_with_cached_token(self, token_id: str, recipient: str, subject: str, message_text: str,
                                   cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None,
                                   html_content: Optional[str] = None,
-                                  excel_attachment: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-        # Vérifier que Redis est connecté
-        if not redis_service.is_connected():
-            raise BadRequestError("Service de cache non disponible")
-        
-        # Récupérer le token depuis Redis
-        token_data = redis_service.get(token_id)
-        if not token_data:
-            raise ForbiddenError(f"Aucun token trouvé pour le token:  {token_id}")
+                                  excel_attachment: Optional[Dict[str, str]] = None,
+                                  sender: str = "me") -> Dict[str, Any]:
+        # Récupérer le token depuis Redis en utilisant la méthode de la classe parente
+        token_data = await super().send_message_with_cached_token(
+            token_id=token_id,
+            recipient=recipient,
+            subject=subject,
+            message_text=message_text,
+            cc=cc,
+            bcc=bcc,
+            html_content=html_content,
+            excel_attachment=excel_attachment,
+            sender=sender
+        )
         
         # Vérifier que le token contient les scopes nécessaires pour envoyer des emails
         scopes = token_data.get('scopes', [])
         if not any('gmail.send' in scope for scope in scopes):
             logger.warning(f"Le token de l'utilisateur {token_id} ne contient pas les permissions pour envoyer des emails")
 
-        return await GmailService.send_email(
+        return await self.send_message(
             access_token=token_data,
-            sender=sender,
-            to=to,
+            recipient=recipient,
             subject=subject,
             message_text=message_text,
             cc=cc,
             bcc=bcc,
             html_content=html_content,
-            excel_attachment=excel_attachment
+            excel_attachment=excel_attachment,
+            sender=sender
         )

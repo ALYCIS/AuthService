@@ -1,21 +1,16 @@
 import logging
 from fastapi import APIRouter, Depends, Request
-from fastapi.security import HTTPBearer
 
 from auth.api.v1.schemas.gmail import SendEmailRequest, SendEmailResponse
 from auth.api.v1.schemas.common import ErrorResponse
 from auth.core.decorators import handle_exceptions
 from auth.core.security import security
 from auth.services.gmail_service import GmailService
-from auth.services.auth_service import AuthService
-from auth.services.user_service import UserService
 
 
 router = APIRouter(tags=["gmail"])
-http_security = HTTPBearer()
-auth_service = AuthService()
-user_service = UserService()
 logger = logging.getLogger(__name__)
+gmail_service = GmailService()
 
 
 @router.post("/send", response_model=SendEmailResponse,
@@ -53,10 +48,9 @@ async def send_email(
             "filename": email_request.excel_attachment.filename,
             "content": email_request.excel_attachment.content
         }
-    result = await GmailService.send_email_with_cached_token(
+    result = await gmail_service.send_message_with_cached_token(
         token_id=request.state.token_data["token_id"],
-        sender="me",
-        to=email_request.to,
+        recipient=email_request.to,
         subject=email_request.subject,
         message_text=email_request.message,
         cc=email_request.cc,
