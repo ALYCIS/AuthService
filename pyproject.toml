@@ -32,6 +32,7 @@ dependencies = [
     "redis-om>=0.2.1",
     "pyjwt[crypto]>=2.10.1",
     "cryptography>=44.0.2",
+    "url-normalize>=2.2.0",
 ]
 
 [dependency-groups]

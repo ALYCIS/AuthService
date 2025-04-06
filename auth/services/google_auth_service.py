@@ -2,8 +2,7 @@ import logging
 import secrets
 
 import httpx
-from typing import Dict, Any, Optional, Tuple
-from urllib.parse import urlencode
+from typing import Dict, Any, Optional
 
 from fastapi import HTTPException
 from google.oauth2 import id_token
@@ -16,6 +15,7 @@ from auth.services.auth_service import AuthService
 from auth.services.redis_service import redis_service
 from auth.core.exceptions import UnauthorizedError
 from auth.settings import USER_TOKEN_PREFIX, USER_DATA_PREFIX
+from auth.tools import utils
 
 logger = logging.getLogger(__name__)
 
@@ -68,8 +68,7 @@ class GoogleAuthService:
         
         if state:
             params['state'] = state
-            
-        auth_url = f"{google_oauth_settings.google_auth_uri}?{urlencode(params)}"
+        auth_url = utils.normalize_url(google_oauth_settings.google_auth_uri, params)
         return auth_url
 
     @staticmethod

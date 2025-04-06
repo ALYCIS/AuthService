@@ -1,12 +1,11 @@
 import logging
-import os.path
 from typing import Dict, Optional, Any, Union
 
 import httpx
 
 from auth.core.exceptions import BadRequestError, UnauthorizedError
-from auth.services.messaging_service import MessageProvider
 from auth.core.settings.whatsapp import whatsapp_settings
+from auth.tools import utils
 
 logger = logging.getLogger(__name__)
 
@@ -24,8 +23,6 @@ class WhatsAppProvider:
     ) -> Dict[str, Any]:
 
         try:
-            # Si access_token est un dictionnaire, utiliser le token WhatsApp de l'environnement
-            # car nous n'utilisons pas directement le token OAuth de l'utilisateur pour WhatsApp
             if isinstance(access_token, dict):
                 access_token = whatsapp_settings.whatsapp_access_token
                 if not access_token:
@@ -34,8 +31,9 @@ class WhatsAppProvider:
             phone_number_id = whatsapp_settings.whatsapp_phone_number_id
             if not phone_number_id:
                 raise BadRequestError("ID de numéro de téléphone WhatsApp non configuré")
-                
-            url = f"{whatsapp_settings.whatsapp_api_base_url}/{whatsapp_settings.whatsapp_api_version}/{phone_number_id}/messages"
+
+            url = utils.normalize_url(
+                f"{whatsapp_settings.whatsapp_api_base_url}/{whatsapp_settings.whatsapp_api_version}/{phone_number_id}/messages")
             
             headers = {
                 "Authorization": f"Bearer {access_token}",
@@ -52,9 +50,9 @@ class WhatsAppProvider:
                     "body": message_text
                 }
             }
-            
+
             # La validation de la pièce jointe Excel est maintenant gérée par le MessagingService
-            
+
             # Si une pièce jointe Excel est fournie, l'envoyer comme document
             if excel_attachment:
                 filename = excel_attachment.get("filename")

@@ -1,7 +1,6 @@
 import base64
 import json
 import logging
-import os.path
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.mime.application import MIMEApplication
@@ -10,8 +9,7 @@ from typing import Dict, List, Optional, Any, Union
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 
-from auth.core.exceptions import BadRequestError, UnauthorizedError, NotFoundError, ForbiddenError
-from auth.services.messaging_service import MessageProvider
+from auth.core.exceptions import BadRequestError, UnauthorizedError
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +123,7 @@ class GmailProvider:
                           f"Contient client_secret: {bool(token_info.get('client_secret'))}, "  
                           f"Contient token_uri: {bool(token_info.get('token_uri'))}, "  
                           f"Scopes: {token_info.get('scopes')}")
-                except:
+                except Exception:
                     logger.error("Impossible de parser les informations du token")
             
             service = self.create_gmail_service(access_token)

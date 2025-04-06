@@ -3,7 +3,6 @@ Module de configuration et d'initialisation du service de messagerie
 """
 import logging
 import enum
-from typing import Dict
 
 from auth.tools.singleton import Singleton
 from auth.services.messaging_service import MessagingService
@@ -45,20 +44,21 @@ class MessagingFactory(metaclass=Singleton):
     def __init_messaging_service(self) -> None:
         """
         Initialise le service de messagerie avec tous les fournisseurs disponibles
+        Utilise register_provider pour ajouter chaque fournisseur individuellement
         """
-        # Créer les instances des fournisseurs
+        # Créer l'instance du service de messagerie (vide)
+        self.__messaging_service = MessagingService()
+        
+        # Créer et enregistrer les instances des fournisseurs
         gmail_provider = GmailProvider()
         whatsapp_provider = WhatsAppProvider()
         
-        # Créer le dictionnaire des fournisseurs
-        providers = {
-            ProviderType.GMAIL.value: gmail_provider,
-            ProviderType.WHATSAPP.value: whatsapp_provider
-        }
+        # Enregistrer chaque fournisseur individuellement
+        self.__messaging_service.register_provider(ProviderType.GMAIL.value, gmail_provider)
+        self.__messaging_service.register_provider(ProviderType.WHATSAPP.value, whatsapp_provider)
         
-        # Créer l'instance du service de messagerie
-        self.__messaging_service = MessagingService(providers=providers)
-        logger.info("Service de messagerie initialisé avec les fournisseurs: %s", list(providers.keys()))
+        logger.info("Service de messagerie initialisé avec les fournisseurs: %s", 
+                   [ProviderType.GMAIL.value, ProviderType.WHATSAPP.value])
 
 
 # Fonction d'aide pour obtenir le service de messagerie

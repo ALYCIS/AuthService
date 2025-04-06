@@ -41,7 +41,6 @@ async def send_email(
     email_request: SendEmailRequest,
     token: str = Depends(security)
 ):
-    # Convertir la pièce jointe Excel du format Pydantic au format dict
     excel_attachment = None
     if email_request.excel_attachment:
         excel_attachment = {
