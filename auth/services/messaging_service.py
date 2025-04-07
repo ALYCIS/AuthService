@@ -1,7 +1,7 @@
 import base64
 import logging
 import os.path
-from typing import Dict, Optional, Any, Union, Protocol, List
+from typing import Dict, Optional, Any, Union, Protocol
 
 from auth.core.exceptions import BadRequestError, ForbiddenError
 from auth.services.redis_service import redis_service

@@ -27,7 +27,6 @@ class OAuthCallbackRequest(BaseModel):
     """
     Schéma pour la requête de callback OAuth
     """
-    token: str = Field(..., description="jwt Token d'accès")
     code: str = Field(..., description="Code d'autorisation OAuth")
     state: Optional[str] = Field(None, description="État préservé pendant le flux OAuth")
     error: Optional[str] = Field(None, description="Erreur éventuelle")
@@ -37,12 +36,11 @@ class OAuthTokenResponse(BaseModel):
     """
     Schéma pour la réponse de token OAuth
     """
-    token_id: str = Field(..., description="ID du token")
-    access_token: str = Field(..., description="Jwt token ")
+    access_token: str = Field(..., description="Jwt token d'accès")
     token_type: str = Field("bearer", description="Type de token")
-    expires_in: int = Field(..., description="Durée de validité du token en secondes")
+    expires_in: int = Field(3600, description="Durée de validité du token en secondes")
     refresh_token: Optional[str] = Field(None, description="Token de rafraîchissement")
-    user_id: Dict[str, Any] = Field(..., description="Id de l'utilisateur")
+    user_info: Dict[str, Any] = Field(..., description="Informations de l'utilisateur")
 
 
 class GoogleTokenVerifyRequest(BaseModel):

@@ -94,9 +94,9 @@ class DbService(metaclass=Singleton):
             )
             return User.from_db(db_user)
 
-    async def get_user(self, user_id: int) -> User:
+    async def get_user(self, user_id: Optional[int] = None, **kwargs) -> User:
         with self.squad_db.user as user_db:
-            db_user = user_db.get(user_id)
+            db_user = user_db.get_user(user_id=user_id, **kwargs)
             return User.from_db(db_user)
 
     async def get_unique_user(self, **kwargs) -> User:

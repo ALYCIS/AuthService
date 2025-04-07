@@ -19,6 +19,12 @@ GOOGLE_REDIRECT_URLS = [
     "http://127.0.0.1:8080/test_oauth_client.html"
 ]
 
+WHATSAPP_REDIRECT_URLS = [
+    "https://auth.appsolutions224.com/api/v1/auth/whatsapp/callback",
+    "https://cra.appsolutions224.com",
+    "https://cra.appsolutions224.com/planning"
+]
+
 def load_private_key():
     private_key_path = os.environ["PRIVATE_KEY_PATH"]
     with open(private_key_path, "rb") as key_file:

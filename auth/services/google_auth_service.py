@@ -4,32 +4,26 @@ import secrets
 import httpx
 from typing import Dict, Any, Optional
 
-from fastapi import HTTPException
 from google.oauth2 import id_token
 from google.auth.transport import requests
 
 from auth.core.settings.google_oauth import google_oauth_settings
 from auth.models.google_user import GoogleUser
-from auth.services.user_service import UserService
-from auth.services.auth_service import AuthService
-from auth.services.redis_service import redis_service
+from auth.services.oauth_base_service import OAuthBaseService
 from auth.core.exceptions import UnauthorizedError
-from auth.settings import USER_TOKEN_PREFIX, USER_DATA_PREFIX
 from auth.tools import utils
 
 logger = logging.getLogger(__name__)
 
 
-class GoogleAuthService:
+class GoogleAuthService(OAuthBaseService):
     """
     Service pour gérer l'authentification avec Google OAuth
     """
     def __init__(self):
-        self.user_service = UserService()
-        self.auth_service = AuthService()
+        super().__init__()
 
-    @staticmethod
-    def get_authorization_url(redirect_uri: str, state: Optional[str] = None, scope_type: str = "basic") -> str:
+    def get_authorization_url(self, redirect_uri: str, state: Optional[str] = None, scope_type: str = "basic") -> str:
         """
         Génère l'URL d'autorisation Google OAuth
         
@@ -46,7 +40,8 @@ class GoogleAuthService:
         """
         # Vérifier si les identifiants Google sont configurés
         if not google_oauth_settings.google_client_id:
-            raise UnauthorizedError("Client ID Google non configuré. Veuillez définir AUTH_GOOGLE_CLIENT_ID dans le fichier .env")
+            raise UnauthorizedError("Client ID Google non configuré. "
+                                    "Veuillez définir AUTH_GOOGLE_CLIENT_ID dans le fichier .env")
         
         # Déterminer le scope à utiliser en fonction du type demandé
         if scope_type == "email":
@@ -71,8 +66,7 @@ class GoogleAuthService:
         auth_url = utils.normalize_url(google_oauth_settings.google_auth_uri, params)
         return auth_url
 
-    @staticmethod
-    async def exchange_code_for_token(code: str, redirect_uri: str) -> Dict[str, Any]:
+    async def exchange_code_for_token(self, code: str, redirect_uri: str) -> Dict[str, Any]:
         """
         Échange un code d'autorisation contre un token d'accès
         
@@ -110,8 +104,7 @@ class GoogleAuthService:
                 
             return response.json()
 
-    @staticmethod
-    async def get_user_info(access_token: str) -> GoogleUser:
+    async def get_user_info(self, access_token: str) -> GoogleUser:
         """
         Récupère les informations de l'utilisateur à partir du token d'accès
         
@@ -157,11 +150,38 @@ class GoogleAuthService:
 
         return idinfo
 
-    async def authenticate_or_create_user(self, google_user: GoogleUser, audiance: str,
-                                          token_response: Optional[Dict[str, Any]] = None) -> tuple:
+    async def _get_or_create_user(self, google_user: GoogleUser) -> Any:
+        """
+        Récupère ou crée un utilisateur à partir des informations Google
+        
+        Args:
+            google_user: Informations de l'utilisateur Google
+            
+        Returns:
+            Utilisateur
+        """
         try:
             # Essayer de récupérer l'utilisateur par email
             user = await self.user_service.db_service.get_user_by_email(google_user.email)
+            
+            # Mettre à jour les informations de base si nécessaire
+            update_needed = False
+            update_data = {}
+            
+            # Vérifier si le prénom ou le nom de famille doivent être mis à jour
+            if google_user.given_name and not user.first_name:
+                update_data['first_name'] = google_user.given_name
+                update_needed = True
+                
+            if google_user.family_name and not user.last_name:
+                update_data['last_name'] = google_user.family_name
+                update_needed = True
+                
+            if update_needed:
+                user = await self.user_service.db_service.update_user(user.id, **update_data)
+                
+            return user
+            
         except Exception:
             # L'utilisateur n'existe pas, le créer
             username = google_user.email.split('@')[0]
@@ -170,7 +190,7 @@ class GoogleAuthService:
             password = secrets.token_urlsafe(16)
             hashed_password = self.auth_service.get_password_hash(password)
             
-            # Créer l'utilisateur
+            # Créer l'utilisateur avec uniquement les informations essentielles
             user = await self.user_service.db_service.create_user(
                 username=username,
                 first_name=google_user.given_name,
@@ -178,28 +198,24 @@ class GoogleAuthService:
                 email=google_user.email,
                 handle=handle,
                 hashed_password=hashed_password,
+                is_active=True,
                 is_superuser=False,
-                is_active=True
+                is_verified=google_user.verified_email if hasattr(google_user, 'verified_email') else False
             )
-            
-            update_data = {}
-            if google_user.name:
-                update_data['full_name'] = google_user.name
                 
-            if update_data:
-                user = await self.user_service.db_service.update_user(user.id, **update_data)
-
-        # Créer le token JWT pour l'API
-
-        user_id = str(user.id)
-        redis_id_token = f'{USER_TOKEN_PREFIX}{user_id}'
-        redis_id_user = f'{USER_DATA_PREFIX}{user_id}'
-
-        access_token, _ = await self.auth_service.create_access_token(
-            data={"sub": user.username, "user_id": redis_id_user, "token_id": redis_id_token},
-            audience=audiance #"client_url"
-        )
-        token_data = {
+            return user
+        
+    def _prepare_token_data(self, token_response: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Prépare les données du token Google pour Redis
+        
+        Args:
+            token_response: Réponse du token Google
+            
+        Returns:
+            Données du token formatées
+        """
+        return {
             "access_token": token_response.get("access_token"),
             "refresh_token": token_response.get("refresh_token"),
             "token_uri": google_oauth_settings.google_token_uri,
@@ -209,16 +225,3 @@ class GoogleAuthService:
             "expiry": token_response.get("expires_in"),
             "id_token": token_response.get("id_token")
         }
-        user_data = user.to_redis()
-        # Stocker le token dans Redis
-        token_success = redis_service.set(redis_id_token, token_data)
-        user_data_success = redis_service.set(redis_id_user, user_data)
-        success = token_success and user_data_success
-        assert success, f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}"
-        if not success:
-            raise HTTPException(
-                status_code=500,
-                detail=f"Échec du stockage du token Google dans Redis pour l'utilisateur {user_id}"
-            )
-        logger.info(f"Token Google stocké avec succès dans Redis pour l'utilisateur {user_id}")
-        return redis_id_token, redis_id_user, access_token

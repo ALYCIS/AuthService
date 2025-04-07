@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
 from sqlalchemy.sql import func
 from passlib.context import CryptContext
 from auth.database.models.base import Base
@@ -19,6 +19,10 @@ class UserDB(Base):
     is_superuser = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Informations essentielles
+    phone_number = Column(String, nullable=True)  # Numéro de téléphone
+    is_verified = Column(Boolean, default=False)  # Email ou téléphone vérifié
 
     def verify_password(self, password: str) -> bool:
         return pwd_context.verify(password, self.hashed_password)

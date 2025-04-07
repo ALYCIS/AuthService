@@ -10,11 +10,11 @@ class SendWhatsAppRequest(BaseModel):
     Schéma pour la requête d'envoi de message via WhatsApp
     """
     phone_number: str = Field(
-        ..., 
+        ...,
         description="Numéro de téléphone du destinataire (formats acceptés: 0XXXXXXXXX, +33XXXXXXXXX, 033XXXXXXXXX ou numéro international pour comptes professionnels)",
-        example="0612345678"
-    )
-    message: str = Field(..., description="Contenu du message WhatsApp")
+            json_schema_extra={"example": "0612345678"}
+        )
+    message: str = Field(..., description="Contenu du message WhatsApp", json_schema_extra={"example": "Bonjour, voici un message de test."})
     excel_attachment: Optional[ExcelAttachment] = Field(None, description="Pièce jointe Excel (uniquement .xlsx ou .xls)")
     
     @field_validator('phone_number')
