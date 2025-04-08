@@ -78,7 +78,8 @@ class WhatsAppAuthService(OAuthBaseService):
         """
         # Vérifier si les identifiants WhatsApp sont configurés
         if not whatsapp_settings.whatsapp_app_id or not whatsapp_settings.whatsapp_app_secret:
-            raise UnauthorizedError("Identifiants WhatsApp non configurés. Veuillez définir WHATSAPP_APP_ID et WHATSAPP_APP_SECRET dans le fichier .env")
+            raise UnauthorizedError("Identifiants WhatsApp non configurés. "
+                                    "Veuillez définir WHATSAPP_APP_ID et WHATSAPP_APP_SECRET dans le fichier .env")
             
         token_params = {
             'client_id': whatsapp_settings.whatsapp_app_id,
