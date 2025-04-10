@@ -1,6 +1,6 @@
 import logging
 from urllib.parse import urlsplit
-from typing import Optional, Dict, Any, Type
+from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
