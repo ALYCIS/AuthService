@@ -2,7 +2,7 @@ import logging
 from urllib.parse import urlsplit
 from typing import Optional, Dict, Any, Type
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from pydantic import HttpUrl
 
@@ -97,7 +97,7 @@ class OAuthBaseRouter:
             
             auth_url = self.oauth_service.get_authorization_url(
                 redirect_uri=callback_url,
-                state=auth_request.state.rstrip("/"),
+                state=auth_request.state,
                 scope_type=auth_request.scope_type
             )
             
