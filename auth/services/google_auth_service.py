@@ -63,7 +63,9 @@ class GoogleAuthService(OAuthBaseService):
         
         if state:
             params['state'] = state
+        print("-----------> params: ", params)
         auth_url = utils.normalize_url(google_oauth_settings.google_auth_uri, params)
+        print("-----------> auth_url: ", auth_url)
         return auth_url
 
     async def exchange_code_for_token(self, code: str, redirect_uri: str) -> Dict[str, Any]:
