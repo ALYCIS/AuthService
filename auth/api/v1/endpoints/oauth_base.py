@@ -97,7 +97,7 @@ class OAuthBaseRouter:
             
             auth_url = self.oauth_service.get_authorization_url(
                 redirect_uri=callback_url,
-                state=auth_request.state,
+                state=str(auth_request.state).rstrip("/"),
                 scope_type=auth_request.scope_type
             )
             

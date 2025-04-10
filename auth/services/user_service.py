@@ -3,6 +3,7 @@ from sqlalchemy.exc import NoResultFound
 
 from auth.api.v1.schemas import UserUpdate, UserResponse, UserInDB
 from auth.core.exceptions import BadRequestError
+from auth.core.logging import get_logger, log_exception
 from auth.services.auth_service import AuthService
 from auth.services.database_services import DbService
 
@@ -11,6 +12,7 @@ class UserService:
     def __init__(self):
         self.auth_service = AuthService()
         self.db_service = DbService()
+        self.logger = get_logger(__name__)
         
     async def get_user_from_token(self, token: str) -> UserInDB:
         """
@@ -28,17 +30,48 @@ class UserService:
         Raises:
             ValueError: Si le token est invalide ou si l'utilisateur n'existe pas
         """
-        # Décoder le token pour obtenir le nom d'utilisateur (sub)
-        token_data = self.auth_service.decode_token(token)
-        
-        if not token_data.sub:
-            raise ValueError("Invalid token: missing subject")
-            
-        # Récupérer l'utilisateur à partir du nom d'utilisateur
         try:
-            return await self.get_current_user(username=token_data.sub)
+            # Décoder le token pour obtenir le nom d'utilisateur (sub)
+            token_data = self.auth_service.decode_token(token)
+            
+            if not token_data.sub:
+                # Journaliser l'erreur avec contexte
+                error = ValueError("Invalid token: missing subject")
+                log_exception(
+                    logger=self.logger,
+                    exception=error,
+                    message="Token invalide: sujet manquant",
+                    context={"token_data": token_data.model_dump() if token_data else None},
+                    reraise=True  # Relever l'exception après l'avoir journalisée
+                )
+                
+            # Récupérer l'utilisateur à partir du nom d'utilisateur
+            try:
+                return await self.get_current_user(username=token_data.sub)
+            except Exception as e:
+                # Journaliser l'erreur avec contexte et traceback complet
+                error = ValueError(f"User not found: {str(e)}")
+                log_exception(
+                    logger=self.logger,
+                    exception=error,  # Utiliser notre nouvelle exception avec message plus clair
+                    message=f"Utilisateur non trouvé: {token_data.sub}",
+                    context={
+                        "username": token_data.sub,
+                        "token_data": token_data.model_dump(),
+                        "original_error": str(e),
+                        "original_error_type": type(e).__name__,
+                    },
+                    reraise=True  # Relever l'exception après l'avoir journalisée
+                )
         except Exception as e:
-            raise ValueError(f"User not found: {str(e)}")
+            # Capturer toutes les autres exceptions non prévues
+            log_exception(
+                logger=self.logger,
+                exception=e,
+                message="Erreur inattendue lors de la récupération de l'utilisateur à partir du token",
+                context={"token_fragment": token[:10] + "..." if token else None},
+                reraise=True  # Relever l'exception après l'avoir journalisée
+            )
 
     async def get_current_user(self, username: str) -> UserResponse:
         """Get current user from token"""

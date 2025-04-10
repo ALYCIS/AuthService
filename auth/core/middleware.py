@@ -8,7 +8,7 @@ from typing import Dict, Any
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
-from auth.core.logging import get_logger
+from auth.core.logging import get_logger, log_exception
 from auth.core.security import SecurityMiddleware
 from auth.core.request_logging import request_logging_middleware
 from auth.core.size_limit import request_size_middleware
@@ -21,17 +21,30 @@ logger = get_logger(__name__)
 async def catch_exceptions_middleware(request: Request, call_next):
     """
     Middleware qui capture toutes les exceptions non gérées et les convertit en réponses HTTP appropriées.
+    Journalise également les exceptions avec leur traceback complet.
     """
     try:
         return await call_next(request)
     except SQLAlchemyError as e:
-        logger.error(
-            "database_error",
-            error=str(e),
-            path=request.url.path,
-            method=request.method,
-            exc_info=True
+        # Utiliser la nouvelle fonction log_exception pour capturer le traceback complet
+        
+        # Contexte de la requête pour aider au débogage
+        context = {
+            "path": request.url.path,
+            "method": request.method,
+            "client": request.client.host if request.client else "unknown",
+            "headers": dict(request.headers),
+        }
+        
+        # Journaliser l'exception avec son traceback complet
+        log_exception(
+            logger=logger,
+            exception=e,
+            message="Erreur de base de données",
+            context=context,
+            reraise=False  # Ne pas relever l'exception
         )
+        
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
@@ -40,13 +53,25 @@ async def catch_exceptions_middleware(request: Request, call_next):
             }
         )
     except Exception as e:
-        logger.error(
-            "unhandled_error",
-            error=str(e),
-            path=request.url.path,
-            method=request.method,
-            exc_info=True
+        # Utiliser la nouvelle fonction log_exception pour capturer le traceback complet
+        
+        # Contexte de la requête pour aider au débogage
+        context = {
+            "path": request.url.path,
+            "method": request.method,
+            "client": request.client.host if request.client else "unknown",
+            "headers": dict(request.headers),
+        }
+        
+        # Journaliser l'exception avec son traceback complet
+        log_exception(
+            logger=logger,
+            exception=e,
+            message="Erreur inattendue",
+            context=context,
+            reraise=False  # Ne pas relever l'exception
         )
+        
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
