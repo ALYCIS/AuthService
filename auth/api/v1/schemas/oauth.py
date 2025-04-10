@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, HttpUrl
-from typing import Optional, Dict, Any, List, Union
+from typing import Optional, Dict, Any
 from enum import Enum
 
 class ScopeType(str, Enum):
