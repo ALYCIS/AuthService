@@ -30,7 +30,7 @@ class AuthService:
 
     @staticmethod
     async def validate_service(service_name: str, request_id: str) -> bool:
-        trusted_service = service_name in settings.TRUSTED_SERVICES or service_name.rstrip("/") in settings.TRUSTED_SERVICES
+        trusted_service = service_name in settings.TRUSTED_SERVICES or (service_name or "").rstrip("/") in settings.TRUSTED_SERVICES
         if not trusted_service:
             raise ForbiddenError(f"Invalid service name: {service_name}")
         if not RedisService().validate_request_id(service_name, request_id):
