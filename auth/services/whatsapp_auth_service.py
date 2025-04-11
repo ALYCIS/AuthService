@@ -122,6 +122,8 @@ class WhatsAppAuthService(OAuthBaseService):
                     'access_token': access_token
                 }
             )
+            print("-------------response :", response)
+            response.raise_for_status()
             
             if response.status_code != 200:
                 logger.error(f"Erreur lors de la récupération des informations utilisateur WhatsApp: {response.text}")

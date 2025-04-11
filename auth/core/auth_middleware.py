@@ -14,7 +14,7 @@ async def verify_token(request: Request, call_next):
 
     # log request
     print("--------request received: -----", request.method, request.url.path)
-    print(request.headers)
+    print("--------headers: -----:", request.headers)
 
     # vérifie la validité de la requête
     service_name = request.headers.get("X-Service-Name")

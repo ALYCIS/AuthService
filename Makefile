@@ -15,7 +15,7 @@ YELLOW := \033[1;33m
 RED := \033[0;31m
 NC := \033[0m # No Color
 
-.PHONY: help build push deploy clean logs run-local stop-local test-local
+.PHONY: help build push deploy clean clean-volume logs-auth logs-redis run-local stop-local test-local
 
 # Aide
 help:
@@ -26,7 +26,9 @@ help:
 	@echo "  make push      - Pousse l'image vers Docker Hub"
 	@echo "  make deploy    - Déploie le stack sur Docker Swarm"
 	@echo "  make clean     - Supprime le stack et nettoie les ressources"
-	@echo "  make logs      - Affiche les logs du service"
+	@echo "  make clean-volume - Nettoie uniquement le volume shared-excel-files"
+	@echo "  make logs-auth  - Affiche les logs du service d'authentification"
+	@echo "  make logs-redis - Affiche les logs du service Redis"
 	@echo "  make run-local - Exécute le conteneur en local pour les tests"
 	@echo "  make stop-local - Arrête le conteneur local"
 	@echo "  make test-local - Exécute les tests sur le conteneur local"
@@ -48,8 +50,14 @@ push: build
 	@docker push $(IMAGE_NAME):$(TAG)
 	@echo "$(GREEN)Image envoyée avec succès vers Docker Hub!$(NC)"
 
+# Nettoyer uniquement le volume shared-excel-files
+clean-volume:
+	@echo "$(YELLOW)Nettoyage du volume shared-excel-files...$(NC)"
+	@docker run --rm -v shared-excel-files:/data alpine:latest sh -c "rm -rf /data/*" || true
+	@echo "$(GREEN)Volume shared-excel-files nettoyé avec succès!$(NC)"
+
 # Déployer le stack
-deploy: clean build
+deploy: clean-volume clean build
 	@echo "$(YELLOW)Vérification de l'initialisation de Docker Swarm...$(NC)"
 	@docker node ls > /dev/null 2>&1 || (echo "$(YELLOW)Docker Swarm n'est pas initialisé. Initialisation...$(NC)" && docker swarm init)
 	@echo "$(YELLOW)Vérification du réseau traefik-public...$(NC)"
@@ -74,8 +82,8 @@ clean:
 	@docker secret rm $(JWT_SECRET_STACK) || true
 	@echo "$(YELLOW)Attente de la suppression complète des services...$(NC)"
 	@sleep 10
-	@echo "$(YELLOW)Suppression des volumes non utilisés...$(NC)"
-	@docker volume prune -f
+	@echo "$(YELLOW)Nettoyage du volume shared-excel-files...$(NC)"
+	@docker run --rm -v shared-excel-files:/data alpine:latest sh -c "rm -rf /data/*" || true
 	@echo "$(YELLOW)Suppression des volumes non utilisés...$(NC)"
 	@docker volume prune -f
 	@echo "$(YELLOW)Suppression des images non utilisées...$(NC)"
