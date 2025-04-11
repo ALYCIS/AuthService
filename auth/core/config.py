@@ -47,15 +47,8 @@ class BackendSettings(BaseSettings):
     # Liste des endpoints qui ne nécessitent pas d'authentification
     PUBLIC_ENDPOINTS: ClassVar[List[str]] = [
         "/api/v1/health",  # Health check
-        "/api/v1/auth/token",   # Login pour obtenir un token
-        "/api/v1/auth/register", # Inscription
-        "/api/v1/auth/google/",  # Tous les endpoints d'authentification Google
-        "/api/v1/auth/google/auth",  # Endpoint d'authentification Google
         "/api/v1/auth/google/callback",  # Callback Google
-        "/api/v1/auth/whatsapp/auth",  # Endpoint d'authentification Google
         "/api/v1/auth/whatsapp/callback",  # Callback Google
-        #"/api/v1/auth/google/token",  # Token Google
-        "/api/v1/auth/google/verify",  # Vérification token Google
         "/docs",           # Documentation Swagger
         "/redoc",          # Documentation ReDoc
         "/openapi.json",    # Schéma OpenAPI
@@ -70,7 +63,24 @@ class BackendSettings(BaseSettings):
         "/.well-known/",   # Well-known files
         "/static/",        # Autres fichiers statiques
         "/health",        # Autres fichiers statiques
-        #"/api/v1/gmail/send"  # Endpoint d'envoi d'email (utilise un token d'email)
+    ]
+
+    PUBLIC_INTERNAL_ENDPOINTS: ClassVar[List[str]] = [
+        "/api/v1/health",  # Health check
+        # auth
+        "/api/v1/auth/token",   # Login pour obtenir un token
+        "/api/v1/auth/register", # Inscription
+        # whatsapp
+        "/api/v1/auth/whatsapp/auth",  # Authentification WhatsApp
+        "/api/v1/auth/whatsapp/token",  # Token WhatsApp
+        "/api/v1/auth/whatsapp/verify",  # Vérification token WhatsApp
+        "/api/v1/auth/whatsapp/direct-send-template",  # Envoi template WhatsApp direct
+        # google
+        "/api/v1/auth/google/auth",  # Authentification Google
+        "/api/v1/auth/google/token",  # Token Google
+        "/api/v1/auth/google/verify",  # Vérification token Google
+        "/api/v1/auth/google/verify",  # Vérification token Google
+
     ]
 
     # Configuration des middlewares

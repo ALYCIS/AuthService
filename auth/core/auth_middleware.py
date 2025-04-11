@@ -21,6 +21,7 @@ async def verify_token(request: Request, call_next):
     path = request.url.path
     audience = service_name if service_name in settings.TRUSTED_SERVICES else settings.JWT_SERVER_AUDIENCE
     request.state.audience = audience
+    auth_header = request.headers.get("Authorization")
     
     # Initialiser token_data à None par défaut
     request.state.token_data = None
@@ -29,7 +30,7 @@ async def verify_token(request: Request, call_next):
     if request.method == "OPTIONS":
         return await call_next(request)
     
-    if any(path.startswith(public_path) for public_path in settings.PUBLIC_ENDPOINTS):
+    if not auth_header and any(path.startswith(public_path) for public_path in settings.PUBLIC_ENDPOINTS):
         print("--------request is public: -----", request.method, request.url.path)
         return await call_next(request)
 
@@ -39,9 +40,17 @@ async def verify_token(request: Request, call_next):
         print(request.headers)
         await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
 
+    if any(path.startswith(public_path) for public_path in settings.PUBLIC_INTERNAL_ENDPOINTS):
+        print("--------request is public internal: -----", request.method, request.url.path)
+        if auth_header:
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Unauthorized internal request"}
+            )
+        return await call_next(request)
+
     try:
         print("--------vérification de la validité du token-------------")
-        auth_header = request.headers.get("Authorization")
         if not auth_header or not auth_header.startswith("Bearer "):
             return JSONResponse(
                 status_code=401,

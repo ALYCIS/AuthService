@@ -1,11 +1,13 @@
 import logging
 from fastapi import APIRouter, Depends, Request
 
-from auth.api.v1.schemas.whatsapp import SendWhatsAppRequest, SendWhatsAppResponse
+from auth.api.v1.schemas.whatsapp import SendWhatsAppRequest, SendWhatsAppResponse, DirectWhatsAppRequest, WhatsAppMessageType, DirectTemplateResponse
 from auth.api.v1.schemas.common import ErrorResponse
 from auth.core.decorators import handle_exceptions
 from auth.core.security import security
+from auth.core.settings.whatsapp import whatsapp_settings
 from auth.services.messaging_factory import get_messaging_service, WHATSAPP_PROVIDER
+from auth.services.whatsapp_service import WhatsAppProvider
 
 
 router = APIRouter(tags=["whatsapp"])
@@ -41,6 +43,10 @@ async def send_whatsapp(
     whatsapp_request: SendWhatsAppRequest,
     token: str = Depends(security)
 ):
+    """
+    Envoie un message WhatsApp avec authentification.
+    Prend en charge tous les types de messages (texte, template, document).
+    """
     # Convertir la pièce jointe Excel du format Pydantic au format dict
     excel_attachment = None
     if whatsapp_request.excel_attachment:
@@ -67,3 +73,43 @@ async def send_whatsapp(
         message_id=message_id,
         details=result
     )
+
+
+@router.post("/direct-send-template", response_model=DirectTemplateResponse,
+         responses={
+             200: {
+                 "description": "Message template WhatsApp envoyé avec succès",
+                 "content": {
+                     "application/json": {
+                         "example": {
+                             "success": True
+                         }
+                     }
+                 }
+             },
+             400: {"description": "Paramètres de requête invalides", "model": ErrorResponse},
+         })
+@handle_exceptions
+async def direct_send_template(request: Request, whatsapp_request: DirectWhatsAppRequest):
+    """
+    Envoie un message template WhatsApp directement sans authentification préalable.
+    Utilise le token WhatsApp configuré dans les paramètres de l'application.
+    """
+    whatsapp_provider = WhatsAppProvider()
+    
+    access_token = whatsapp_settings.access_token
+    
+    result = await whatsapp_provider.send_message(
+        access_token=access_token,
+        recipient=whatsapp_request.phone_number,
+        message_type="template",  # Toujours de type template
+        template_name=whatsapp_request.template_name,
+        template_language=whatsapp_request.template_language,
+        template_components=whatsapp_request.template_components
+    )
+    
+    if result.get("error") or (not result.get("messages")):
+        logger.error(f"Erreur lors de l'envoi du template WhatsApp: {result}")
+        return DirectTemplateResponse(success=False)
+    
+    return DirectTemplateResponse(success=True)

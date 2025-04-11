@@ -38,20 +38,21 @@ class WhatsAppAuthService(OAuthBaseService):
         """
         # Vérifier si les identifiants WhatsApp sont configurés
         print("--------recupération de l'url d'auth pour whatsapp-----------")
-        if not whatsapp_settings.whatsapp_app_id:
+        if not whatsapp_settings.app_id:
+            print(" -------whatsapp_app_id: ", whatsapp_settings.app_id)
             raise UnauthorizedError("App ID WhatsApp non configuré. "
                                     "Veuillez définir WHATSAPP_APP_ID dans le fichier .env")
         
         # Déterminer le scope à utiliser en fonction du type demandé
         if scope_type == "extended":
             # Scope étendu avec gestion d'entreprise
-            scope = whatsapp_settings.whatsapp_extended_scope
+            scope = whatsapp_settings.extended_scope
         else:
             # Scope de base pour WhatsApp Business
-            scope = whatsapp_settings.whatsapp_basic_scope
+            scope = whatsapp_settings.basic_scope
         print("--------scope: ", scope)
         params = {
-            'client_id': whatsapp_settings.whatsapp_app_id,
+            'client_id': whatsapp_settings.app_id,
             'redirect_uri': redirect_uri,
             'response_type': 'code',
             'scope': scope
@@ -60,7 +61,7 @@ class WhatsAppAuthService(OAuthBaseService):
         if state:
             params['state'] = state
         print("--------params: ", params)
-        auth_url = utils.normalize_url(whatsapp_settings.whatsapp_auth_uri, params)
+        auth_url = utils.normalize_url(whatsapp_settings.auth_uri, params)
         print("--------auth_url: ", auth_url)
         return auth_url
 
@@ -79,13 +80,13 @@ class WhatsAppAuthService(OAuthBaseService):
             UnauthorizedError: Si les identifiants WhatsApp ne sont pas configurés
         """
         # Vérifier si les identifiants WhatsApp sont configurés
-        if not whatsapp_settings.whatsapp_app_id or not whatsapp_settings.whatsapp_app_secret:
+        if not whatsapp_settings.app_id or not whatsapp_settings.app_secret:
             raise UnauthorizedError("Identifiants WhatsApp non configurés. "
                                     "Veuillez définir WHATSAPP_APP_ID et WHATSAPP_APP_SECRET dans le fichier .env")
             
         token_params = {
-            'client_id': whatsapp_settings.whatsapp_app_id,
-            'client_secret': whatsapp_settings.whatsapp_app_secret,
+            'client_id': whatsapp_settings.app_id,
+            'client_secret': whatsapp_settings.app_secret,
             'code': code,
             'redirect_uri': redirect_uri,
             'grant_type': 'authorization_code'
@@ -93,7 +94,7 @@ class WhatsAppAuthService(OAuthBaseService):
         
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                whatsapp_settings.whatsapp_token_uri,
+                whatsapp_settings.token_uri,
                 params=token_params
             )
             
@@ -118,7 +119,7 @@ class WhatsAppAuthService(OAuthBaseService):
         
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                f"{whatsapp_settings.whatsapp_userinfo_uri}",
+                f"{whatsapp_settings.userinfo_uri}",
                 params={
                     'fields': fields,
                     'access_token': access_token
@@ -136,7 +137,7 @@ class WhatsAppAuthService(OAuthBaseService):
             # Récupérer le numéro de téléphone si disponible (nécessite des permissions supplémentaires)
             try:
                 phone_response = await client.get(
-                    f"{whatsapp_settings.whatsapp_api_base_url}/{whatsapp_settings.whatsapp_api_version}/{user_info['id']}/phone_numbers",
+                    f"{whatsapp_settings.api_base_url}/{whatsapp_settings.api_version}/{user_info['id']}/phone_numbers",
                     params={'access_token': access_token}
                 )
                 
@@ -212,7 +213,7 @@ class WhatsAppAuthService(OAuthBaseService):
             "access_token": token_response.get("access_token"),
             "token_type": token_response.get("token_type", "bearer"),
             "expires_in": token_response.get("expires_in"),
-            "app_id": whatsapp_settings.whatsapp_app_id,
-            "app_secret": whatsapp_settings.whatsapp_app_secret,
+            "app_id": whatsapp_settings.app_id,
+            "app_secret": whatsapp_settings.app_secret,
             "scopes": token_response.get("scope", "").split(",") if token_response.get("scope") else []
         }
