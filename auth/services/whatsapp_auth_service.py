@@ -37,6 +37,7 @@ class WhatsAppAuthService(OAuthBaseService):
             UnauthorizedError: Si les identifiants WhatsApp ne sont pas configurés
         """
         # Vérifier si les identifiants WhatsApp sont configurés
+        print("--------recupération de l'url d'auth pour whatsapp-----------")
         if not whatsapp_settings.whatsapp_app_id:
             raise UnauthorizedError("App ID WhatsApp non configuré. "
                                     "Veuillez définir WHATSAPP_APP_ID dans le fichier .env")
@@ -48,7 +49,7 @@ class WhatsAppAuthService(OAuthBaseService):
         else:
             # Scope de base pour WhatsApp Business
             scope = whatsapp_settings.whatsapp_basic_scope
-
+        print("--------scope: ", scope)
         params = {
             'client_id': whatsapp_settings.whatsapp_app_id,
             'redirect_uri': redirect_uri,
@@ -58,8 +59,9 @@ class WhatsAppAuthService(OAuthBaseService):
         
         if state:
             params['state'] = state
-            
+        print("--------params: ", params)
         auth_url = utils.normalize_url(whatsapp_settings.whatsapp_auth_uri, params)
+        print("--------auth_url: ", auth_url)
         return auth_url
 
     async def exchange_code_for_token(self, code: str, redirect_uri: str) -> Dict[str, Any]:

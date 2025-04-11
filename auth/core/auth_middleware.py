@@ -30,15 +30,17 @@ async def verify_token(request: Request, call_next):
         return await call_next(request)
     
     if any(path.startswith(public_path) for public_path in settings.PUBLIC_ENDPOINTS):
+        print("--------request is public: -----", request.method, request.url.path)
         return await call_next(request)
 
     if not DEBUG:
         print("DEBUG: ", DEBUG)
-        print("--------vérification de la validité du token-------------")
+        print("--------vérification de la validité de la requête-------------")
         print(request.headers)
         await auth_service.validate_service(service_name, request.headers.get("X-Request-ID"))
 
     try:
+        print("--------vérification de la validité du token-------------")
         auth_header = request.headers.get("Authorization")
         if not auth_header or not auth_header.startswith("Bearer "):
             return JSONResponse(
