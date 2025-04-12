@@ -42,11 +42,12 @@ async def verify_token(request: Request, call_next):
 
     if any(path.startswith(public_path) for public_path in settings.PUBLIC_INTERNAL_ENDPOINTS):
         print("--------request is public internal: -----", request.method, request.url.path)
-        if auth_header:
-            return JSONResponse(
-                status_code=401,
-                content={"detail": "Unauthorized internal request"}
-            )
+        print(" ---------------- auth_header: ", auth_header)
+        # if auth_header:
+        #     return JSONResponse(
+        #         status_code=401,
+        #         content={"detail": "Unauthorized internal request"}
+        #     )
         return await call_next(request)
 
     try:
