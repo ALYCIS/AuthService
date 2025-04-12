@@ -74,7 +74,7 @@ class BackendSettings(BaseSettings):
         "/api/v1/auth/whatsapp/auth",  # Authentification WhatsApp
         "/api/v1/auth/whatsapp/token",  # Token WhatsApp
         "/api/v1/auth/whatsapp/verify",  # Vérification token WhatsApp
-        "/api/v1/auth/whatsapp/direct-send-template",  # Envoi template WhatsApp direct
+        "/api/v1/whatsapp/direct-send-template",  # Envoi template WhatsApp direct
         # google
         "/api/v1/auth/google/auth",  # Authentification Google
         "/api/v1/auth/google/token",  # Token Google

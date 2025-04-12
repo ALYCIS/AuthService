@@ -1,5 +1,5 @@
 """ Module to define constant schema """
-from auth.tools import Singleton
+from auth.tools.singleton import Singleton
 
 
 class Constants(metaclass=Singleton):
