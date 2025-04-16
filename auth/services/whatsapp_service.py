@@ -133,6 +133,27 @@ class WhatsAppProvider:
 
 
 
+    async def _prepare_excel_with_redirect(
+        self,
+        recipient: str,
+        excel_attachment: Dict[str, str],
+        custom_message: Optional[str] = None,
+        **kwargs
+    ) -> Dict[str, Any]:
+
+        # Vérifier que les informations du fichier Excel sont complètes
+        if not excel_attachment or not excel_attachment.get("filename") or not excel_attachment.get("content"):
+            raise ValueError("Informations de pièce jointe Excel incomplètes")
+        
+        # Générer un identifiant unique pour le fichier
+        message = custom_message or "Voici votre fichier Excel :"
+        filename = excel_attachment.get("filename")
+        file_url = f"https://wa.me/{recipient}?text={urllib.parse.quote(f'{message} : https://monapp.com/fichiers/{filename}')}"        
+
+        return {
+            "file_url": file_url
+        }
+    
     async def send_message(
         self,
         access_token: Union[str, Dict],

@@ -7,6 +7,7 @@ import enum
 from auth.tools.singleton import Singleton
 from auth.services.messaging_service import MessagingService
 from auth.services.gmail_service import GmailProvider
+from auth.services.smtp_service import SMTPProvider
 from auth.services.whatsapp_service import WhatsAppProvider
 
 logger = logging.getLogger(__name__)
@@ -16,7 +17,8 @@ class ProviderType(str, enum.Enum):
     """
     Énumération des types de fournisseurs de messagerie disponibles
     """
-    GMAIL = "gmail"
+    GMAIL = "gmail"      # Email via OAuth 2.0 (API Gmail)
+    SMTP = "smtp"        # Email direct via SMTP
     WHATSAPP = "whatsapp"
 
 
@@ -51,14 +53,16 @@ class MessagingFactory(metaclass=Singleton):
         
         # Créer et enregistrer les instances des fournisseurs
         gmail_provider = GmailProvider()
+        smtp_provider = SMTPProvider()
         whatsapp_provider = WhatsAppProvider()
         
         # Enregistrer chaque fournisseur individuellement
         self.__messaging_service.register_provider(ProviderType.GMAIL.value, gmail_provider)
+        self.__messaging_service.register_provider(ProviderType.SMTP.value, smtp_provider)
         self.__messaging_service.register_provider(ProviderType.WHATSAPP.value, whatsapp_provider)
         
         logger.info("Service de messagerie initialisé avec les fournisseurs: %s", 
-                   [ProviderType.GMAIL.value, ProviderType.WHATSAPP.value])
+                   [ProviderType.GMAIL.value, ProviderType.SMTP.value, ProviderType.WHATSAPP.value])
 
 
 # Fonction d'aide pour obtenir le service de messagerie
@@ -74,4 +78,5 @@ def get_messaging_service() -> MessagingService:
 
 # Constantes pour les types de fournisseurs (pour compatibilité avec le code existant)
 GMAIL_PROVIDER: str = ProviderType.GMAIL.value
+SMTP_PROVIDER: str = ProviderType.SMTP.value
 WHATSAPP_PROVIDER: str = ProviderType.WHATSAPP.value

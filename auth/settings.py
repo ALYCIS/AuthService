@@ -56,3 +56,22 @@ PUBLIC_KEY = public_key.public_bytes(
     encoding=serialization.Encoding.PEM,
     format=serialization.PublicFormat.SubjectPublicKeyInfo
 ).decode('utf-8')
+
+# Configuration SMTP pour l'envoi d'emails direct
+SMTP_CONFIG = {
+    # Activer/désactiver le service SMTP
+    'ENABLED': os.getenv('SMTP_ENABLED', 'False').lower() in ('true', '1', 't'),
+    
+    # Informations du serveur SMTP
+    'HOST': os.getenv('SMTP_HOST', 'smtp.gmail.com'),
+    'PORT': int(os.getenv('SMTP_PORT', '587')),
+    'USERNAME': os.getenv('SMTP_USERNAME', ''),
+    'PASSWORD': os.getenv('SMTP_PASSWORD', ''),
+    
+    # Configuration TLS/SSL
+    'USE_TLS': os.getenv('SMTP_USE_TLS', 'True').lower() in ('true', '1', 't'),
+    'USE_SSL': os.getenv('SMTP_USE_SSL', 'False').lower() in ('true', '1', 't'),
+    
+    # Expéditeur par défaut
+    'DEFAULT_SENDER': os.getenv('SMTP_DEFAULT_SENDER', '')
+}

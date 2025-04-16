@@ -67,7 +67,7 @@ class MessagingService:
     async def send_message(
         self,
         provider_name: str,
-        access_token: Union[str, Dict],
+        access_token: Optional[Union[str, Dict]],
         recipient: str,
         subject: Optional[str] = None,
         message_text: str = "",
