@@ -310,20 +310,20 @@ deploy-all-secure: clean-volume clean build-secure-images copy-certs-secure setu
 # Copie des certificats Vault
 copy-certs-vault: certs-vault
 	@echo "$(YELLOW)Copie des certificats pour Vault...$(NC)"
-	@docker run --rm -v vault-config:/target -v $(PWD)/certs:/source alpine \
-		sh -c "mkdir -p /target/tls && cp /source/vault-ca.pem /target/tls/ca.pem && \
-		cp /source/vault-server.pem /target/tls/tls.crt && \
-		cp /source/vault-server-key.pem /target/tls/tls.key && \
+	@docker run --rm -v vault-config:/target -v $(PWD)/certificates/vault:/source alpine \
+		sh -c "mkdir -p /target/tls && cp /source/vault-ca.crt /target/tls/ca.pem && \
+		cp /source/vault-server.crt /target/tls/tls.crt && \
+		cp /source/vault-server.key /target/tls/tls.key && \
 		chmod 644 /target/tls/ca.pem /target/tls/tls.crt && chmod 600 /target/tls/tls.key"
 	@echo "$(GREEN)Certificats Vault copiés avec succès!$(NC)"
 
 # Copie des certificats Redis
 copy-certs-redis: certs-redis
 	@echo "$(YELLOW)Copie des certificats pour Redis...$(NC)"
-	@docker run --rm -v redis-config:/target -v $(PWD)/certs:/source alpine \
-		sh -c "mkdir -p /target/tls && cp /source/redis-ca.pem /target/tls/ca.crt && \
-		cp /source/redis-server.pem /target/tls/redis.crt && \
-		cp /source/redis-server-key.pem /target/tls/redis.key && \
+	@docker run --rm -v redis-config:/target -v $(PWD)/certificates/redis:/source alpine \
+		sh -c "mkdir -p /target/tls && cp /source/redis-ca.crt /target/tls/ca.crt && \
+		cp /source/redis-server.crt /target/tls/redis.crt && \
+		cp /source/redis-server.key /target/tls/redis.key && \
 		chmod 644 /target/tls/ca.crt /target/tls/redis.crt && chmod 600 /target/tls/redis.key"
 	@echo "$(GREEN)Certificats Redis copiés avec succès!$(NC)"
 
