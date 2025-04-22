@@ -216,7 +216,7 @@ certs-vault:
 	# Certificat serveur pour le réseau public (port 7200)
 	@cd scripts && ./generate_certificates.py --type server --name vault-server --ca-key ../$(CERT_DIR)/vault/vault-ca.key --ca-crt ../$(CERT_DIR)/vault/vault-ca.crt --service-name "Vault Server" --domains vault.appsolutions224.com vault localhost --ips 127.0.0.1 --destination ../$(CERT_DIR)/vault
 	# Certificat serveur pour le réseau interne (port 7201)
-	@cd scripts && ./generate_certificates.py --type server --name vault-internal --ca-key ../$(CERT_DIR)/vault/vault-ca.key --ca-crt ../$(CERT_DIR)/vault/vault-ca.crt --service-name "Vault Internal" --domains vault.internal vault localhost --ips 127.0.0.1 10.10.20.0/24 --destination ../$(CERT_DIR)/vault
+	@cd scripts && ./generate_certificates.py --type server --name vault-internal --ca-key ../$(CERT_DIR)/vault/vault-ca.key --ca-crt ../$(CERT_DIR)/vault/vault-ca.crt --service-name "Vault Internal" --domains vault.internal vault localhost --ips 127.0.0.1 10.10.20.1 10.10.20.2 10.10.20.3 --destination ../$(CERT_DIR)/vault
 	# Certificat client pour l'authentification sur le réseau interne
 	@cd scripts && ./generate_certificates.py --type client --name vault-client --ca-key ../$(CERT_DIR)/vault/vault-ca.key --ca-crt ../$(CERT_DIR)/vault/vault-ca.crt --service-name "Vault Client" --destination ../$(CERT_DIR)/vault
 	@mkdir -p ./traefik/vault/vault-config/tls
