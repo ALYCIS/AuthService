@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  vault:
+    image: hashicorp/vault:latest
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - vault-data:/vault/data
+      - ./vault-config:/vault/config
+      - vault-logs:/vault/logs
+      - vault-file:/vault/file
+      # Monter le répertoire des certificats
+      - ./vault-config/tls:/vault/config/tls
+    ports:
+      - "8700:7200"
+      - "8701:7201"
+    command: server
+    environment:
+      - VAULT_API_ADDR=https://vault.appsolutions224.com:8700
+    networks:
+      - vault-network
+      - traefik-public
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.services.vault.loadbalancer.server.port=7200"
+        - "traefik.http.routers.vault.service=vault"
+        - "traefik.http.routers.vault.rule=Host(`vault.appsolutions224.com`)"
+        - "traefik.http.routers.vault.entrypoints=websecure"
+        - "traefik.http.routers.vault.tls=true"
+        - "traefik.http.routers.vault.tls.certresolver=letsencrypt"
+        - "traefik.docker.network=traefik-public"
+
+networks:
+  vault-network:
+    driver: bridge
+  traefik-public:
+    external: true
+
+volumes:
+  vault-data:
+  vault-logs:
+  vault-file:

@@ -3,6 +3,9 @@ version: '3.8'
 services:
   traefik:
     image: traefik:v2.10
+    environment:
+      - VAULT_DEV_ROOT_TOKEN_ID=${VAULT_TOKEN:-myroot}
+      - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
     command:
       - "--api=true"
       - "--api.dashboard=true"
@@ -10,10 +13,20 @@ services:
       - "--providers.docker=true"
       - "--providers.docker.swarmMode=true"
       - "--providers.docker.exposedbydefault=false"
+      # Configuration pour Vault
+      - "--providers.file.directory=/vault-config"
+      - "--providers.file.watch=true"
+      # Configuration pour mTLS
+      - "--providers.file.filename=/mtls-config/mtls-config.yml"
+      # Configuration des entrypoints
       - "--entrypoints.web.address=:80"
       - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
       - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
       - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.mtls.address=:8443"
+      - "--entrypoints.mtls.http.tls=true"
+      - "--entrypoints.mtls.http.tls.options=mtls@file"
+      # Configuration Let's Encrypt
       - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
       - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
       - "--certificatesresolvers.letsencrypt.acme.email=alyhabcis@gmail.com"
@@ -21,28 +34,78 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "8443:8443"  # Port pour mTLS
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - traefik-certificates:/letsencrypt
+      - ./vault-config:/vault-config
+      - ./mtls-config.yml:/mtls-config/mtls-config.yml:ro
+      - ./certs:/certs:ro
     networks:
       - traefik-public
+      - vault-internal
+      - redis-network
     deploy:
       placement:
         constraints:
           - node.role == manager
       labels:
         - "traefik.enable=true"
+        # Configuration du dashboard Traefik
         - "traefik.http.routers.dashboard.rule=Host(`traefik.appsolutions224.com`)"
         - "traefik.http.routers.dashboard.service=api@internal"
-        - "traefik.http.routers.dashboard.middlewares=auth"
+        - "traefik.http.routers.dashboard.middlewares=auth,rate-limit"
         - "traefik.http.routers.dashboard.entrypoints=websecure"
         - "traefik.http.routers.dashboard.tls=true"
         - "traefik.http.routers.dashboard.tls.certresolver=letsencrypt"
         - "traefik.http.services.dashboard.loadbalancer.server.port=8080"
+        # Middleware d'authentification
         - "traefik.http.middlewares.auth.basicauth.users=Nour:$apr1$6y6Ga1FP$MkpjrpaagE/csa344PEaG."
+        # Middleware de rate limiting global
+        - "traefik.http.middlewares.rate-limit.ratelimit.average=100"
+        - "traefik.http.middlewares.rate-limit.ratelimit.burst=50"
+        - "traefik.http.middlewares.rate-limit.ratelimit.period=1m"
+        # Middleware de rate limiting plus strict pour les tentatives d'authentification
+        - "traefik.http.middlewares.auth-rate-limit.ratelimit.average=20"
+        - "traefik.http.middlewares.auth-rate-limit.ratelimit.burst=5"
+        - "traefik.http.middlewares.auth-rate-limit.ratelimit.period=1m"
+        # Middleware de sécurité pour les en-têtes HTTP
+        - "traefik.http.middlewares.secure-headers.headers.browserXssFilter=true"
+        - "traefik.http.middlewares.secure-headers.headers.contentTypeNosniff=true"
+        - "traefik.http.middlewares.secure-headers.headers.forceSTSHeader=true"
+        - "traefik.http.middlewares.secure-headers.headers.stsIncludeSubdomains=true"
+        - "traefik.http.middlewares.secure-headers.headers.stsPreload=true"
+        - "traefik.http.middlewares.secure-headers.headers.stsSeconds=31536000"
+        # Service de vérification mTLS
+        - "traefik.http.routers.mtls-verifier.rule=Host(`traefik.internal`) && Path(`/verify`)"
+        - "traefik.http.routers.mtls-verifier.service=mtls-verifier"
+        - "traefik.http.routers.mtls-verifier.entrypoints=mtls"
+        - "traefik.http.routers.mtls-verifier.tls=true"
+        - "traefik.http.services.mtls-verifier.loadbalancer.server.port=8099"
+
+  # Service de vérification mTLS
+  mtls-verifier:
+    image: nginx:alpine
+    volumes:
+      - ./certs:/certs:ro
+      - ./mtls-verifier:/usr/share/nginx/html:ro
+    networks:
+      - traefik-public
+    deploy:
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.mtls-verifier-internal.rule=Host(`mtls-verifier.internal`)"
+        - "traefik.http.routers.mtls-verifier-internal.service=mtls-verifier-internal"
+        - "traefik.http.routers.mtls-verifier-internal.entrypoints=mtls"
+        - "traefik.http.routers.mtls-verifier-internal.tls=true"
+        - "traefik.http.services.mtls-verifier-internal.loadbalancer.server.port=80"
 
 networks:
   traefik-public:
+    external: true
+  vault-internal:
+    external: true
+  redis-network:
     external: true
 
 volumes:

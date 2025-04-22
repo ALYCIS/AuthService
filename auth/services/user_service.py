@@ -15,27 +15,11 @@ class UserService:
         self.logger = get_logger(__name__)
         
     async def get_user_from_token(self, token: str) -> UserInDB:
-        """
-        Décode un token JWT et récupère l'utilisateur correspondant.
-        
-        Cette méthode centralise toute la logique complexe de décodage du token
-        et de récupération de l'utilisateur, ce qui simplifie les dépendances API.
-        
-        Args:
-            token: Le token JWT à décoder
-            
-        Returns:
-            UserInDB: L'utilisateur correspondant au token
-            
-        Raises:
-            ValueError: Si le token est invalide ou si l'utilisateur n'existe pas
-        """
         try:
             # Décoder le token pour obtenir le nom d'utilisateur (sub)
             token_data = self.auth_service.decode_token(token)
             
             if not token_data.sub:
-                # Journaliser l'erreur avec contexte
                 error = ValueError("Invalid token: missing subject")
                 log_exception(
                     logger=self.logger,
@@ -45,11 +29,9 @@ class UserService:
                     reraise=True  # Relever l'exception après l'avoir journalisée
                 )
                 
-            # Récupérer l'utilisateur à partir du nom d'utilisateur
             try:
                 return await self.get_current_user(username=token_data.sub)
             except Exception as e:
-                # Journaliser l'erreur avec contexte et traceback complet
                 error = ValueError(f"User not found: {str(e)}")
                 log_exception(
                     logger=self.logger,

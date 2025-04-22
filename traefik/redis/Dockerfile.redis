@@ -1,0 +1,18 @@
+FROM redis:alpine
+
+# Création d'un utilisateur non-root
+RUN addgroup -g 1000 redisgroup && \
+    adduser -u 1000 -G redisgroup -D redisuser && \
+    mkdir -p /data && \
+    chown -R redisuser:redisgroup /data /usr/local/etc/redis && \
+    # Bloquer redis-cli en le renommant
+    mv /usr/local/bin/redis-cli /usr/local/bin/redis-cli.disabled && \
+    chmod 000 /usr/local/bin/redis-cli.disabled
+
+# Script de vérification de sécurité
+COPY entrypoint-secure.sh /usr/local/bin/entrypoint-secure.sh
+RUN chmod +x /usr/local/bin/entrypoint-secure.sh
+
+USER redisuser
+ENTRYPOINT ["/usr/local/bin/entrypoint-secure.sh"]
+CMD ["redis-server", "/usr/local/etc/redis/redis.conf"]

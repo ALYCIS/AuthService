@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  vault:
+    image: vault-secure:${TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.vault
+    user: "1000:1000"
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - vault-config:/vault/config
+      - vault-file:/vault/file
+    ports:
+      - "8200:7200"  # Port HTTP/HTTPS
+      - "8201:7201"  # Port de cluster
+    environment:
+      - VAULT_API_ADDR=https://0.0.0.0:8200
+      # Configuration avec deux listeners distincts : un pour chaque réseau
+      - VAULT_LOCAL_CONFIG='{"listener": {"tcp": [{"address": "0.0.0.0:7200", "tls_cert_file": "/vault/config/tls/tls.crt", "tls_key_file": "/vault/config/tls/tls.key", "tls_client_ca_file": "/vault/config/tls/ca.pem", "tls_require_and_verify_client_cert": false}, {"address": "0.0.0.0:7201", "tls_cert_file": "/vault/config/tls/tls.crt", "tls_key_file": "/vault/config/tls/tls.key", "tls_client_ca_file": "/vault/config/tls/ca.pem", "tls_require_and_verify_client_cert": true}]}, "storage": {"file": {"path": "/vault/file"}}, "default_lease_ttl": "168h", "max_lease_ttl": "720h"}'
+    networks:
+      - traefik-public    # Pour l'accès web via Traefik (port 7200)
+      - vault-internal    # Pour les communications TLS entre services (port 7201)
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+volumes:
+  vault-config:
+  vault-file:
+
+networks:
+  traefik-public:
+    external: true
+  vault-internal:
+    driver: overlay
+    internal: true

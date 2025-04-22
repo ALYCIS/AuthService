@@ -22,20 +22,6 @@ class WhatsAppAuthService(OAuthBaseService):
         super().__init__()
 
     def get_authorization_url(self, redirect_uri: str, state: Optional[str] = None, scope_type: str = "basic") -> str:
-        """
-        Génère l'URL d'autorisation WhatsApp/Facebook OAuth
-        
-        Args:
-            redirect_uri: URI de redirection après authentification
-            state: État à préserver pendant le flux OAuth
-            scope_type: Type de scope demandé ("basic" ou "extended")
-            
-        Returns:
-            URL d'autorisation WhatsApp/Facebook
-            
-        Raises:
-            UnauthorizedError: Si les identifiants WhatsApp ne sont pas configurés
-        """
         # Vérifier si les identifiants WhatsApp sont configurés
         print("--------recupération de l'url d'auth pour whatsapp-----------")
         if not whatsapp_settings.app_id:
@@ -66,19 +52,6 @@ class WhatsAppAuthService(OAuthBaseService):
         return auth_url
 
     async def exchange_code_for_token(self, code: str, redirect_uri: str) -> Dict[str, Any]:
-        """
-        Échange un code d'autorisation contre un token d'accès
-        
-        Args:
-            code: Code d'autorisation
-            redirect_uri: URI de redirection utilisée lors de la demande
-            
-        Returns:
-            Réponse du token WhatsApp/Facebook
-            
-        Raises:
-            UnauthorizedError: Si les identifiants WhatsApp ne sont pas configurés
-        """
         # Vérifier si les identifiants WhatsApp sont configurés
         if not whatsapp_settings.app_id or not whatsapp_settings.app_secret:
             raise UnauthorizedError("Identifiants WhatsApp non configurés. "
@@ -105,16 +78,6 @@ class WhatsAppAuthService(OAuthBaseService):
             return response.json()
 
     async def get_user_info(self, access_token: str) -> WhatsAppUser:
-        """
-        Récupère les informations de l'utilisateur à partir du token d'accès
-        
-        Args:
-            access_token: Token d'accès WhatsApp/Facebook
-            
-        Returns:
-            Informations de l'utilisateur WhatsApp
-        """
-        # Récupérer les informations de base de l'utilisateur
         fields = "id,name,business_name"
         
         async with httpx.AsyncClient() as client:
@@ -157,15 +120,6 @@ class WhatsAppAuthService(OAuthBaseService):
             )
 
     async def _get_or_create_user(self, whatsapp_user: WhatsAppUser) -> Any:
-        """
-        Récupère ou crée un utilisateur à partir des informations WhatsApp
-        
-        Args:
-            whatsapp_user: Informations de l'utilisateur WhatsApp
-            
-        Returns:
-            Utilisateur
-        """
         whatsapp_email = f"{whatsapp_user.id}@whatsapp.business"
 
         # L'utilisateur n'existe pas, le créer
@@ -200,15 +154,6 @@ class WhatsAppAuthService(OAuthBaseService):
         return user
     
     def _prepare_token_data(self, token_response: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Prépare les données du token WhatsApp pour Redis
-        
-        Args:
-            token_response: Réponse du token WhatsApp/Facebook
-            
-        Returns:
-            Données du token formatées
-        """
         return {
             "access_token": token_response.get("access_token"),
             "token_type": token_response.get("token_type", "bearer"),

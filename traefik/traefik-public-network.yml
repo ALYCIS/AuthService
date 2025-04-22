@@ -1,0 +1,25 @@
+version: '3.8'
+
+networks:
+  traefik-public:
+    driver: overlay
+    internal: false  # Réseau accessible depuis l'extérieur
+    attachable: true  # Permet aux conteneurs autonomes de s'y connecter
+    driver_opts:
+      encrypted: "true"  # Chiffrement du trafic réseau
+      com.docker.network.driver.mtu: "1450"  # MTU optimisé pour éviter la fragmentation
+      com.docker.network.bridge.enable_icc: "false"  # Désactive la communication inter-conteneurs par défaut
+      com.docker.network.bridge.enable_ip_masquerade: "true"  # Active le masquage IP pour la sécurité
+    ipam:
+      driver: default
+      config:
+        - subnet: "10.10.10.0/24"  # Plage d'adresses IP dédiée
+          gateway: "10.10.10.1"    # Passerelle par défaut
+          ip_range: "10.10.10.0/26"  # Plage IP restreinte pour allocation
+    labels:
+      com.authservice.description: "Réseau public sécurisé pour Traefik"
+      com.authservice.environment: "${ENV:-production}"
+      com.authservice.created: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      com.authservice.security.level: "high"
+      com.authservice.exposure: "public"
+      com.authservice.monitoring: "enabled"

@@ -11,3 +11,5 @@ wheels/
 
 # private key
 secrets/private_key.pem
+traefik/vault/vault-config/tls
+certificates

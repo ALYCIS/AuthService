@@ -1,0 +1,15 @@
+FROM hashicorp/vault:latest
+
+# Création d'un utilisateur non-root
+RUN addgroup -g 1000 vaultgroup && \
+    adduser -u 1000 -G vaultgroup -D vaultuser && \
+    mkdir -p /vault/file /vault/config/tls && \
+    chown -R vaultuser:vaultgroup /vault
+
+# Script de vérification de sécurité
+COPY entrypoint-secure.sh /usr/local/bin/entrypoint-secure.sh
+RUN chmod +x /usr/local/bin/entrypoint-secure.sh
+
+USER vaultuser
+ENTRYPOINT ["/usr/local/bin/entrypoint-secure.sh"]
+CMD ["server"]

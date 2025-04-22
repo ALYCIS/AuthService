@@ -10,9 +10,6 @@ logger = logging.getLogger(__name__)
 
 
 class RedisService(metaclass=Singleton):
-    """
-    Service pour interagir avec Redis
-    """
     def __init__(self):
         self._client = None
 
@@ -20,158 +17,123 @@ class RedisService(metaclass=Singleton):
     def client(self):
         if not self._client:
             try:
-                self._client = redis.Redis(
-                    host=redis_settings.host,
-                    port=redis_settings.port,
-                    password=redis_settings.password,
-                    db=redis_settings.db,
-                    decode_responses=True,
-                    socket_connect_timeout=2,  # Timeout court pour éviter de bloquer l'application
-                    socket_timeout=2,
-                    retry_on_timeout=True  # Ne pas réessayer pour éviter de bloquer
-                )
-                # Tester la connexion
+                connection_params = {
+                    "host": redis_settings.host,
+                    "port": redis_settings.port,
+                    "db": redis_settings.db,
+                    "decode_responses": True,
+                    "socket_connect_timeout": 2,
+                    "socket_timeout": 2,
+                    "retry_on_timeout": True
+                }
+                
+                if redis_settings.use_tls:
+                    connection_params.update({
+                        "ssl": True,
+                        "ssl_cert_reqs": redis_settings.ssl_cert_reqs,
+                        "ssl_ca_certs": redis_settings.ssl_ca_certs,
+                        "ssl_certfile": redis_settings.ssl_certfile,
+                        "ssl_keyfile": redis_settings.ssl_keyfile
+                    })
+                elif redis_settings.password:
+                    connection_params["password"] = redis_settings.password
+                
+                self._client = redis.Redis(**connection_params)
                 self._client.ping()
-                logger.info(f"Connexion Redis établie avec succès: {redis_settings.host}:{redis_settings.port}")
-                print(f"Connexion Redis établie avec succès: {redis_settings.host}:{redis_settings.port}")
-            except (redis.ConnectionError, redis.TimeoutError) as e:
-                logger.warning(f"Redis non disponible: {str(e)}. L'application continuera à fonctionner sans Redis.")
-                print(f"Redis non disponible: {str(e)}. L'application continuera à fonctionner sans Redis.")
-                self._client = None
-                raise
+                logger.info(f"Redis connecté: {redis_settings.host}:{redis_settings.port}" + 
+                           (" (TLS)" if redis_settings.use_tls else ""))
             except Exception as e:
-                logger.error(f"Erreur inattendue lors de la connexion à Redis: {str(e)}")
-                print(f"Erreur inattendue lors de la connexion à Redis: {str(e)}")
+                logger.error(f"Erreur Redis: {str(e)}")
                 self._client = None
                 raise
         return self._client
 
     def validate_request_id(self, service_name: str, request_id: str) -> bool:
-        """Vérifie la présence de l'UUID"""
         key = f"req:{service_name}:{request_id.split(':')[-1]}"
-        return self.exists(key)
-
-    def is_connected(self) -> bool:
-        """
-        Vérifie si la connexion à Redis est active
-        """
-        if not self.client:
-            return False
         try:
-            return self.client.ping()
-        except Exception as e:
-            logger.warning(f"Erreur lors de la vérification de la connexion Redis: {str(e)}")
-            print(f"Erreur lors de la vérification de la connexion Redis: {str(e)}")
+            return bool(self.client and self.client.exists(key))
+        except:
             return False
 
-    def set(self, key: str, value: Any, expiry: Optional[int] = None) -> bool:
-        if not self.is_connected:
-            logger.debug("Client Redis non disponible, opération ignorée")
-            print("------------------> Client Redis non disponible, opération ignorée --------------------->")
-            return False
-
-        # Convertir en JSON si ce n'est pas une chaîne
-        if not isinstance(value, str):
-            value = json.dumps(value)
-
-        # Utiliser l'expiration par défaut si non spécifiée
-        if expiry is None:
-            expiry = redis_settings.token_expiry
-
-        self.client.set(key, value, ex=expiry)
-        return self.get(key) is not None
-
-    def get(self, key: str, as_json: bool = True) -> Union[Dict, str, None]:
-        if not self.is_connected:
-            logger.debug("Client Redis non disponible, opération ignorée")
-            return None
-        value = self.client.get(key)
-        if value is None:
-            return None
-        if as_json:
-            return json.loads(value)
-        return value
-
-    def delete(self, key: str) -> bool:
-        """
-        Supprime une clé de Redis
-        
-        Args:
-            key: Clé à supprimer
-            
-        Returns:
-            bool: True si l'opération a réussi, False sinon
-        """
-        if not self.is_connected:
-            logger.debug("Client Redis non disponible, opération ignorée")
-            return False
-
+    def register_request_id(self, service_name: str, request_id: str, ttl: int = 3600) -> bool:
+        key = f"req:{service_name}:{request_id.split(':')[-1]}"
         try:
+            return bool(self.client and self.client.set(key, "1", ex=ttl))
+        except:
+            return False
+
+    def get_token(self, token_id: str) -> Optional[Dict]:
+        try:
+            if not self.client:
+                return None
+            token_data = self.client.get(f"token:{token_id}")
+            return json.loads(token_data) if token_data else None
+        except:
+            return None
+
+    def set_token(self, token_id: str, token_data: Dict, ttl: int = None) -> bool:
+        try:
+            if not self.client:
+                return False
+            expiry = ttl or redis_settings.token_expiry
+            return bool(self.client.set(
+                f"token:{token_id}", 
+                json.dumps(token_data), 
+                ex=expiry
+            ))
+        except:
+            return False
+
+    def invalidate_token(self, token_id: str) -> bool:
+        try:
+            if not self.client:
+                return False
+            return bool(self.client.delete(f"token:{token_id}"))
+        except:
+            return False
+
+    def get_value(self, key: str) -> Optional[str]:
+        try:
+            return self.client.get(key) if self.client else None
+        except:
+            return None
+
+    def set_value(self, key: str, value: str, ttl: int = None) -> bool:
+        try:
+            if not self.client:
+                return False
+            return bool(self.client.set(key, value, ex=ttl))
+        except:
+            return False
+
+    def delete_value(self, key: str) -> bool:
+        try:
+            if not self.client:
+                return False
             return bool(self.client.delete(key))
-        except Exception as e:
-            logger.error(f"Erreur lors de la suppression depuis Redis: {str(e)}")
+        except:
             return False
 
-    def exists(self, key: str) -> bool:
-        """
-        Vérifie si une clé existe dans Redis
-        
-        Args:
-            key: Clé à vérifier
-            
-        Returns:
-            bool: True si la clé existe, False sinon
-        """
-        if not self.is_connected:
-            logger.debug("Client Redis non disponible, opération ignorée")
-            return False
-
+    def get_hash(self, key: str, field: str = None) -> Union[Dict, str, None]:
         try:
-            return bool(self.client.exists(key))
-        except Exception as e:
-            logger.error(f"Erreur lors de la vérification d'existence dans Redis: {str(e)}")
+            if not self.client:
+                return None
+            if field:
+                return self.client.hget(key, field)
+            return self.client.hgetall(key)
+        except:
+            return None
+
+    def set_hash(self, key: str, mapping: Dict, ttl: int = None) -> bool:
+        try:
+            if not self.client:
+                return False
+            result = self.client.hset(key, mapping=mapping)
+            if ttl:
+                self.client.expire(key, ttl)
+            return bool(result)
+        except:
             return False
-
-    def set_token(self, user_id: str, token_data: Dict[str, Any], expiry: Optional[int] = None) -> bool:
-        """
-        Stocke les données de token pour un utilisateur
-        
-        Args:
-            user_id: ID de l'utilisateur
-            token_data: Données du token à stocker
-            expiry: Durée d'expiration en secondes
-            
-        Returns:
-            bool: True si l'opération a réussi, False sinon
-        """
-        key = f"user:{user_id}:token"
-        return self.set(key, token_data, expiry)
-
-    def get_token(self, user_id: str) -> Optional[Dict[str, Any]]:
-        """
-        Récupère les données de token pour un utilisateur
-        
-        Args:
-            user_id: ID de l'utilisateur
-            
-        Returns:
-            Dict: Données du token, ou None si non trouvé
-        """
-        key = f"user:{user_id}:token"
-        return self.get(key)
-
-    def delete_token(self, user_id: str) -> bool:
-        """
-        Supprime les données de token pour un utilisateur
-        
-        Args:
-            user_id: ID de l'utilisateur
-            
-        Returns:
-            bool: True si l'opération a réussi, False sinon
-        """
-        key = f"user:{user_id}:token"
-        return self.delete(key)
 
 
 # Instance singleton du service Redis

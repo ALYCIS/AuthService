@@ -8,6 +8,7 @@ SERVICE_NAME := auth-service
 SERVICE_NAME_REDIS := redis-service
 TRAEFIK_STACK := traefik
 JWT_SECRET_STACK := auth_jwt_private_key
+CERT_DIR := ./certificates
 
 # Couleurs pour les messages
 GREEN := \033[0;32m
@@ -15,7 +16,7 @@ YELLOW := \033[1;33m
 RED := \033[0;31m
 NC := \033[0m # No Color
 
-.PHONY: help build push deploy clean clean-volume logs-auth logs-redis run-local stop-local test-local
+.PHONY: help build push deploy clean clean-volume logs-auth logs-redis run-local stop-local test-local certs certs-clean certs-info certs-vault certs-redis build-secure-images build-vault-secure build-redis-secure deploy-vault-secure deploy-redis-secure copy-certs-secure deploy-secure
 
 # Aide
 help:
@@ -32,6 +33,16 @@ help:
 	@echo "  make run-local - Exécute le conteneur en local pour les tests"
 	@echo "  make stop-local - Arrête le conteneur local"
 	@echo "  make test-local - Exécute les tests sur le conteneur local"
+	@echo "  make certs     - Génère tous les certificats (Vault et Redis)"
+	@echo "  make certs-vault - Génère uniquement les certificats Vault"
+	@echo "  make certs-redis - Génère uniquement les certificats Redis"
+	@echo "  make certs-clean - Supprime tous les certificats générés"
+	@echo "  make certs-info - Affiche les informations sur les certificats"
+	@echo "  make build-secure-images - Construit les images sécurisées de Vault et Redis"
+	@echo "  make deploy-vault-secure - Déploie Vault sécurisé"
+	@echo "  make deploy-redis-secure - Déploie Redis sécurisé"
+	@echo "  make copy-certs-secure - Copie les certificats pour les conteneurs sécurisés"
+	@echo "  make deploy-secure - Déploie le stack sécurisé"
 	@echo "  make help      - Affiche cette aide"
 	@echo ""
 
@@ -56,21 +67,71 @@ clean-volume:
 	@docker run --rm -v shared-excel-files:/data alpine:latest sh -c "rm -rf /data/*" || true
 	@echo "$(GREEN)Volume shared-excel-files nettoyé avec succès!$(NC)"
 
-# Déployer le stack
-deploy: clean-volume clean build
+# Configuration des réseaux
+setup-networks:
+	@echo "$(YELLOW)Configuration des réseaux...$(NC)"
 	@echo "$(YELLOW)Vérification de l'initialisation de Docker Swarm...$(NC)"
 	@docker node ls > /dev/null 2>&1 || (echo "$(YELLOW)Docker Swarm n'est pas initialisé. Initialisation...$(NC)" && docker swarm init)
+
 	@echo "$(YELLOW)Vérification du réseau traefik-public...$(NC)"
-	@docker network ls | grep traefik-public > /dev/null || (echo "$(YELLOW)Création du réseau traefik-public...$(NC)" )
-	@docker stack deploy -c traefik/traefik-network.yml $(TRAEFIK_STACK)
+	@docker network ls | grep traefik-public > /dev/null || (echo "$(YELLOW)Création du réseau traefik-public...$(NC)" && docker network create --driver=overlay --attachable traefik-public)
+
+	@echo "$(YELLOW)Vérification du réseau redis-network...$(NC)"
+	@docker network ls | grep redis-network > /dev/null || (echo "$(YELLOW)Création du réseau redis-network...$(NC)" && docker stack deploy -c traefik/redis/redis-internal-network.yml redis-net)
+
+	@echo "$(YELLOW)Vérification du réseau vault-internal...$(NC)"
+	@docker network ls | grep vault-internal > /dev/null || (echo "$(YELLOW)Création du réseau vault-internal...$(NC)" && docker stack deploy -c traefik/vault/vault-internal-network.yml vault-net)
+
+	@echo "$(GREEN)Réseaux configurés avec succès!$(NC)"
+
+# Génération des certificats mTLS pour les communications internes
+setup-mtls-certs:
+	@echo "$(YELLOW)Génération des certificats mTLS pour les communications internes...$(NC)"
+	@python3 scripts/setup_mtls.py
+	@echo "$(GREEN)Certificats mTLS générés avec succès!$(NC)"
+
+# Vérification du volume partagé
+setup-volumes:
 	@echo "$(YELLOW)Vérification du volume partagé shared-excel-files...$(NC)"
 	@docker volume ls | grep shared-excel-files > /dev/null || (echo "$(YELLOW)Création du volume partagé shared-excel-files...$(NC)" && docker volume create shared-excel-files)
-	@echo "$(YELLOW)Déploiement du stack $(STACK_NAME)...$(NC)"
+	@echo "$(GREEN)Volumes configurés avec succès!$(NC)"
+
+# Déploiement de Traefik
+deploy-traefik: setup-networks
+	@echo "$(YELLOW)Déploiement de Traefik...$(NC)"
+	@docker stack deploy -c traefik/traefik-network.yml $(TRAEFIK_STACK)
+	@echo "$(GREEN)Traefik déployé avec succès!$(NC)"
+	@docker stack services $(TRAEFIK_STACK)
+
+# Déploiement de Redis
+deploy-redis: setup-networks copy-certs-redis
+	@echo "$(YELLOW)Déploiement de Redis...$(NC)"
+	@cd traefik/redis && docker stack deploy -c deploy.yml redis
+	@echo "$(GREEN)Redis déployé avec succès!$(NC)"
+	@docker stack services redis
+
+# Déploiement de Vault (manuel)
+deploy-vault: setup-networks copy-certs-vault
+	@echo "$(YELLOW)Déploiement de Vault...$(NC)"
+	@cd traefik/vault && docker stack deploy -c deploy.yml vault
+	@echo "$(GREEN)Vault déployé avec succès!$(NC)"
+	@docker stack services vault
+
+# Déploiement du service d'authentification
+deploy-auth: setup-networks setup-volumes
+	@echo "$(YELLOW)Déploiement du service d'authentification...$(NC)"
 	@docker stack deploy -c traefik/docker-compose.yml $(STACK_NAME)
-	@echo "$(GREEN)Stack déployé avec succès!$(NC)"
-	@echo "$(YELLOW)État du déploiement:$(NC)"
+	@echo "$(GREEN)Service d'authentification déployé avec succès!$(NC)"
 	@docker stack services $(STACK_NAME)
-	@echo "Application CRA déployée avec succès sur https://auth.appsolutions224.com/docs#/"
+
+# Déploiement standard (auth + redis + traefik)
+deploy: clean-volume clean build setup-networks setup-volumes deploy-traefik deploy-redis deploy-auth
+	@echo "$(GREEN)Déploiement complet terminé avec succès!$(NC)"
+	@echo "$(YELLOW)État du déploiement:$(NC)"
+	@docker stack services $(TRAEFIK_STACK)
+	@docker stack services redis
+	@docker stack services $(STACK_NAME)
+	@echo "Application déployée avec succès sur https://auth.appsolutions224.com/docs#/"
 
 # Nettoyer les ressources
 clean:
@@ -136,6 +197,129 @@ test-local:
 	@curl -s http://localhost:8002/docs > /dev/null && echo "$(GREEN)API Swagger accessible!$(NC)" || echo "$(RED)Erreur: API Swagger non accessible$(NC)"
 	@curl -s http://localhost:8002/health > /dev/null && echo "$(GREEN)API Health check OK!$(NC)" || echo "$(RED)Erreur: Health check non accessible$(NC)"
 	@echo "$(YELLOW)Pour arrêter le conteneur: make stop-local$(NC)"
+
+# Générer tous les certificats
+certs:
+	@echo "$(YELLOW)Génération de tous les certificats (Vault et Redis)...$(NC)"
+	@mkdir -p $(CERT_DIR)
+	@chmod +x ./scripts/deploy_certificates.sh
+	@cd scripts && ./deploy_certificates.sh
+	@echo "$(GREEN)Tous les certificats ont été générés avec succès!$(NC)"
+	@echo "$(YELLOW)Pour plus d'informations, exécutez: make certs-info$(NC)"
+
+# Générer uniquement les certificats Vault
+certs-vault:
+	@echo "$(YELLOW)Génération des certificats Vault...$(NC)"
+	@mkdir -p $(CERT_DIR)/vault
+	@chmod +x ./scripts/generate_certificates.py
+	@cd scripts && ./generate_certificates.py --type ca --name vault-ca --service-name "Vault CA" --destination ../$(CERT_DIR)/vault
+	# Certificat serveur pour le réseau public (port 7200)
+	@cd scripts && ./generate_certificates.py --type server --name vault-server --ca-key ../$(CERT_DIR)/vault/vault-ca.key --ca-crt ../$(CERT_DIR)/vault/vault-ca.crt --service-name "Vault Server" --domains vault.appsolutions224.com vault localhost --ips 127.0.0.1 --destination ../$(CERT_DIR)/vault
+	# Certificat serveur pour le réseau interne (port 7201)
+	@cd scripts && ./generate_certificates.py --type server --name vault-internal --ca-key ../$(CERT_DIR)/vault/vault-ca.key --ca-crt ../$(CERT_DIR)/vault/vault-ca.crt --service-name "Vault Internal" --domains vault.internal vault localhost --ips 127.0.0.1 10.10.20.0/24 --destination ../$(CERT_DIR)/vault
+	# Certificat client pour l'authentification sur le réseau interne
+	@cd scripts && ./generate_certificates.py --type client --name vault-client --ca-key ../$(CERT_DIR)/vault/vault-ca.key --ca-crt ../$(CERT_DIR)/vault/vault-ca.crt --service-name "Vault Client" --destination ../$(CERT_DIR)/vault
+	@mkdir -p ./traefik/vault/vault-config/tls
+	@cp $(CERT_DIR)/vault/vault-server.crt ./traefik/vault/vault-config/tls/tls.crt
+	@cp $(CERT_DIR)/vault/vault-server.key ./traefik/vault/vault-config/tls/tls.key
+	@cp $(CERT_DIR)/vault/vault-ca.crt ./traefik/vault/vault-config/tls/ca.crt
+	@echo "$(GREEN)Certificats Vault générés avec succès!$(NC)"
+
+# Générer uniquement les certificats Redis
+certs-redis:
+	@echo "$(YELLOW)Génération des certificats Redis...$(NC)"
+	@mkdir -p $(CERT_DIR)/redis
+	@chmod +x ./scripts/generate_certificates.py
+	@cd scripts && ./generate_certificates.py --type ca --name redis-ca --service-name "Redis CA" --destination ../$(CERT_DIR)/redis
+	# Certificat serveur pour le réseau interne sécurisé
+	@cd scripts && ./generate_certificates.py --type server --name redis-server --ca-key ../$(CERT_DIR)/redis/redis-ca.key --ca-crt ../$(CERT_DIR)/redis/redis-ca.crt --service-name "Redis Server" --domains redis-service.internal redis-service redis localhost --ips 127.0.0.1 10.10.30.0/24 --destination ../$(CERT_DIR)/redis
+	# Certificats clients pour les différents services
+	@cd scripts && ./generate_certificates.py --type client --name auth-redis-client --ca-key ../$(CERT_DIR)/redis/redis-ca.key --ca-crt ../$(CERT_DIR)/redis/redis-ca.crt --service-name "Auth Redis Client" --destination ../$(CERT_DIR)/redis
+	@cd scripts && ./generate_certificates.py --type client --name cra-redis-client --ca-key ../$(CERT_DIR)/redis/redis-ca.key --ca-crt ../$(CERT_DIR)/redis/redis-ca.crt --service-name "CRA Redis Client" --destination ../$(CERT_DIR)/redis
+	@cd scripts && ./generate_certificates.py --type client --name fc25-redis-client --ca-key ../$(CERT_DIR)/redis/redis-ca.key --ca-crt ../$(CERT_DIR)/redis/redis-ca.crt --service-name "FC25 Redis Client" --destination ../$(CERT_DIR)/redis
+	# Copie des certificats dans le répertoire de configuration Redis
+	@mkdir -p ./traefik/redis/redis-config/tls
+	@cp $(CERT_DIR)/redis/redis-server.crt ./traefik/redis/redis-config/tls/redis.crt
+	@cp $(CERT_DIR)/redis/redis-server.key ./traefik/redis/redis-config/tls/redis.key
+	@cp $(CERT_DIR)/redis/redis-ca.crt ./traefik/redis/redis-config/tls/ca.crt
+	@echo "$(GREEN)Certificats Redis générés avec succès!$(NC)"
+
+# Nettoyer les certificats
+certs-clean:
+	@echo "$(YELLOW)Suppression des certificats...$(NC)"
+	@rm -rf $(CERT_DIR)
+	@rm -rf ./scripts/certificates
+	@rm -rf ./scripts/vault_secrets
+	@rm -rf ./traefik/vault/vault-config/tls/*.crt ./traefik/vault/vault-config/tls/*.key
+	@echo "$(GREEN)Certificats supprimés avec succès!$(NC)"
+
+# Afficher les informations sur les certificats
+certs-info:
+	@echo "$(YELLOW)Informations sur les certificats:$(NC)"
+	@echo ""
+	@if [ -d "$(CERT_DIR)/vault" ]; then \
+		echo "$(GREEN)Certificats Vault:$(NC)"; \
+		echo "  CA: $(CERT_DIR)/vault/vault-ca.crt"; \
+		echo "  Serveur: $(CERT_DIR)/vault/vault-server.crt"; \
+		echo "  Client: $(CERT_DIR)/vault/vault-client.crt"; \
+		echo "  Montés dans: ./traefik/vault/vault-config/tls/"; \
+		echo ""; \
+	else \
+		echo "$(RED)Aucun certificat Vault trouvé. Exécutez 'make certs-vault' pour les générer.$(NC)"; \
+		echo ""; \
+	fi
+	@if [ -d "$(CERT_DIR)/redis" ]; then \
+		echo "$(GREEN)Certificats Redis:$(NC)"; \
+		echo "  CA: $(CERT_DIR)/redis/redis-ca.crt"; \
+		echo "  Serveur: $(CERT_DIR)/redis/redis-server.crt"; \
+		echo "  Clients:"; \
+		ls -1 $(CERT_DIR)/redis/*-redis-client.crt 2>/dev/null | sed 's/.*\/\(.*\)\.crt/    - \1/g' || echo "    Aucun certificat client trouvé"; \
+		echo ""; \
+	else \
+		echo "$(RED)Aucun certificat Redis trouvé. Exécutez 'make certs-redis' pour les générer.$(NC)"; \
+		echo ""; \
+	fi
+	@echo "$(YELLOW)Pour créer des secrets Docker pour Vault:$(NC)"
+	@echo "  docker secret create vault_ca $(CERT_DIR)/vault/vault-ca.crt"
+	@echo "  docker secret create vault_server_cert $(CERT_DIR)/vault/vault-server.crt"
+	@echo "  docker secret create vault_server_key $(CERT_DIR)/vault/vault-server.key"
+	@echo "  docker secret create vault_client_cert $(CERT_DIR)/vault/vault-client.crt"
+	@echo "  docker secret create vault_client_key $(CERT_DIR)/vault/vault-client.key"
+
+# Cibles pour les images sécurisées
+build-secure-images: build-vault-secure build-redis-secure
+
+build-vault-secure:
+	@echo "$(YELLOW)Construction de l'image Vault sécurisée...$(NC)"
+	@cd traefik/vault && docker build -t vault-secure -f Dockerfile.vault .
+
+build-redis-secure:
+	@echo "$(YELLOW)Construction de l'image Redis sécurisée...$(NC)"
+	@cd traefik/redis && docker build -t redis-secure -f Dockerfile.redis .
+
+# Déploiement sécurisé complet (pour référence, mais non utilisé)
+deploy-all-secure: clean-volume clean build-secure-images copy-certs-secure setup-networks setup-mtls-certs setup-volumes deploy-traefik deploy-redis deploy-vault deploy-auth
+	@echo "$(GREEN)Déploiement sécurisé complet terminé avec succès!$(NC)"
+	@echo "$(YELLOW)État du déploiement:$(NC)"
+	@docker stack services $(TRAEFIK_STACK)
+	@docker stack services redis
+	@docker stack services vault
+	@docker stack services $(STACK_NAME)
+	@echo "Application déployée avec succès sur https://auth.appsolutions224.com/docs#/"
+
+# Copie des certificats pour les conteneurs sécurisés
+copy-certs-secure: certs
+	@echo "$(YELLOW)Copie des certificats pour les conteneurs sécurisés...$(NC)"
+	@docker run --rm -v vault-config:/target -v $(PWD)/certs:/source alpine \
+		sh -c "mkdir -p /target/tls && cp /source/vault-ca.pem /target/tls/ca.pem && \
+		cp /source/vault-server.pem /target/tls/tls.crt && \
+		cp /source/vault-server-key.pem /target/tls/tls.key && \
+		chmod 644 /target/tls/ca.pem /target/tls/tls.crt && chmod 600 /target/tls/tls.key"
+	@docker run --rm -v redis-config:/target -v $(PWD)/certs:/source alpine \
+		sh -c "mkdir -p /target/tls && cp /source/redis-ca.pem /target/tls/ca.crt && \
+		cp /source/redis-server.pem /target/tls/redis.crt && \
+		cp /source/redis-server-key.pem /target/tls/redis.key && \
+		chmod 644 /target/tls/ca.crt /target/tls/redis.crt && chmod 600 /target/tls/redis.key"
 
 # Par défaut, afficher l'aide
 default: help

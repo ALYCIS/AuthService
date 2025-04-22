@@ -5,11 +5,12 @@ services:
     image: redis:alpine
     networks:
       - traefik-public
+      - redis-network
     volumes:
       - redis-data:/data
     command: redis-server --appendonly yes --requirepass
     environment:
-      - REDIS_PASSWORD=1
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-1}
       - DEBUG=0
     deploy:
       replicas: 1
@@ -31,11 +32,14 @@ services:
     image: alycisse/auth-service:latest
     networks:
       - traefik-public
+      - redis-network
+      - vault-internal
     ports:
       - "8002:8000"
     volumes:
       - auth-logs:/var/log/auth
       - auth-excel-files:/data/excel_files
+      - ../certs:/certs:ro
     secrets:
       - source: auth_jwt_private_key
         target: private_key.pem
@@ -47,10 +51,17 @@ services:
       - WORKERS=1
       - PORT=8000
       - EXCEL_FILES_DIR=/data/excel_files
-      - REDIS_HOST=redis
+      - REDIS_HOST=redis-service
       - REDIS_PORT=6379
       - REDIS_DB=0
       - REDIS_TOKEN_EXPIRY=3600
+      - REDIS_USE_TLS=true
+      - REDIS_SSL_CERT_REQS=required
+      - REDIS_SSL_CA_CERTS=/certs/redis/redis-ca.crt
+      - REDIS_SSL_CERTFILE=/certs/redis/auth-redis-client.crt
+      - REDIS_SSL_KEYFILE=/certs/redis/auth-redis-client.key
+      - VAULT_ADDR=http://vault:8200
+      - VAULT_TOKEN=${VAULT_TOKEN:-myroot}
     deploy:
       replicas: 1
       update_config:
@@ -101,6 +112,10 @@ services:
 
 networks:
   traefik-public:
+    external: true
+  redis-network:
+    external: true
+  vault-internal:
     external: true
 
 secrets:

@@ -1,19 +1,38 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from contextlib import asynccontextmanager
 from auth.api.v1.api import api_router
 from auth.core.config import settings
 from auth.core.middleware import setup_middlewares
+from auth.core.settings.redis import redis_settings
+from auth.services.secret_service import get_secret_service
+from auth.core.logging import get_logger
 import os
+
+logger = get_logger(__name__)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Code exécuté au démarrage
+    if redis_settings.use_tls:
+        logger.info("Configuration certificats Redis depuis Vault")
+        secret_service = get_secret_service()
+        
+        if secret_service.setup_redis_certs():
+            logger.info("Certificats Redis configurés")
+        else:
+            logger.warning("Échec configuration certificats Redis")
+    else:
+        logger.info("TLS désactivé pour Redis")
+    
+    yield  # Cède le contrôle à l'application
+    
+    # Code exécuté à l'arrêt (nettoyage)
+    logger.info("Arrêt de l'application")
 
 
 def create_application() -> FastAPI:
-    """
-    Crée et configure l'application FastAPI.
-
-    Returns:
-        FastAPI: L'application FastAPI configurée
-    """
     app = FastAPI(
         title=settings.PROJECT_NAME,
         version=settings.VERSION,
@@ -25,7 +44,8 @@ def create_application() -> FastAPI:
             "usePkceWithAuthorizationCodeGrant": True,
             "clientId": "squad_sync_client",
         },
-        debug=settings.DEBUG
+        debug=settings.DEBUG,
+        lifespan=lifespan
     )
 
     # Configure CORS
@@ -36,19 +56,18 @@ def create_application() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # Configuration des middlewares via la config
+    # Configuration des middlewares
     setup_middlewares(app, settings)
 
-    # Monter les routes
+    # Routes API
     app.include_router(api_router, prefix=settings.API_V1_STR)
 
-    # Monter les fichiers statiques si on est en prod
+    # Fichiers statiques (prod uniquement)
     if not settings.DEBUG:
         static_dir = os.path.join(os.path.dirname(__file__), "static")
         if os.path.exists(static_dir):
-            # Monter les autres fichiers statiques
             app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
-
+    
     return app
 
 
@@ -56,5 +75,4 @@ app = create_application()
 
 if __name__ == "__main__":
     import uvicorn
-
-    uvicorn.run(app, host="0.0.0.0", port=5000, )
+    uvicorn.run(app, host="0.0.0.0", port=5000)

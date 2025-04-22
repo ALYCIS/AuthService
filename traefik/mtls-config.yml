@@ -1,0 +1,97 @@
+## Configuration mTLS pour Traefik
+## Ce fichier définit les middlewares et les entrypoints pour mTLS
+
+http:
+  # Middlewares pour mTLS
+  middlewares:
+    # Middleware pour vérifier les certificats clients
+    mtls-auth:
+      forwardAuth:
+        address: "https://traefik:8099/verify"
+        tls:
+          ca: "/certs/ca/ca.crt"
+          insecureSkipVerify: false
+    
+    # Middleware combiné pour sécurité et mTLS
+    secure-internal:
+      chain:
+        middlewares:
+          - mtls-auth
+          - secure-headers
+          - rate-limit
+
+  # Routers pour les services internes
+  routers:
+    # Router pour Vault avec mTLS
+    vault-mtls:
+      rule: "Host(`vault.authservice.internal`)"
+      service: vault
+      middlewares:
+        - secure-internal
+      tls:
+        options: mtls
+    
+    # Router pour Redis avec mTLS
+    redis-mtls:
+      rule: "Host(`redis.authservice.internal`)"
+      service: redis
+      middlewares:
+        - secure-internal
+      tls:
+        options: mtls
+    
+    # Router pour le service d'authentification avec mTLS
+    auth-mtls:
+      rule: "Host(`auth-service.authservice.internal`)"
+      service: auth-service
+      middlewares:
+        - secure-internal
+      tls:
+        options: mtls
+
+  # Services internes
+  services:
+    vault:
+      loadBalancer:
+        servers:
+          - url: "https://vault:8200"
+        passHostHeader: true
+    
+    redis:
+      loadBalancer:
+        servers:
+          - url: "redis://redis:6379"
+        passHostHeader: true
+    
+    auth-service:
+      loadBalancer:
+        servers:
+          - url: "https://auth-service:8000"
+        passHostHeader: true
+
+# Configuration TLS globale
+tls:
+  options:
+    # Configuration TLS par défaut
+    default:
+      minVersion: VersionTLS12
+      cipherSuites:
+        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305
+      curvePreferences:
+        - CurveP521
+        - CurveP384
+    
+    # Configuration TLS avec mTLS obligatoire
+    mtls:
+      minVersion: VersionTLS12
+      clientAuth:
+        clientAuthType: RequireAndVerifyClientCert
+        caFiles:
+          - /certs/ca/ca.crt
+
+  # Certificats pour Traefik
+  certificates:
+    - certFile: /certs/services/traefik/traefik.crt
+      keyFile: /certs/services/traefik/traefik.key

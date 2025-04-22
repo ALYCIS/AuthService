@@ -10,11 +10,11 @@ from sqlalchemy.exc import NoResultFound
 from datetime import timezone
 
 from auth.core.logging import get_logger
-
 from auth.core.config import settings
 from auth.core.exceptions import BadRequestError, ForbiddenError, UnauthorizedError
 from auth.services.database_services import DbService
 from auth.services.redis_service import RedisService
+from auth.services.secret_service import get_secret_service
 from auth.settings import PRIVATE_KEY, PUBLIC_KEY
 
 logger = get_logger(__name__)
@@ -22,10 +22,19 @@ logger = get_logger(__name__)
 class AuthService:
     def __init__(self):
         self.db_service = DbService()
-        self.__secret_key = PRIVATE_KEY
-        self.__public_key = PUBLIC_KEY
-        self.__access_token_expire_minutes = settings.ACCESS_TOKEN_EXPIRE_MINUTES
-        self.__refresh_token_expire_days = settings.REFRESH_TOKEN_EXPIRE_DAYS
+        
+        # Récupérer les secrets depuis Vault
+        self.secret_service = get_secret_service()
+        jwt_secrets = self.secret_service.get_jwt_secrets()
+        
+        # Utiliser les secrets de Vault ou les valeurs par défaut
+        self.__secret_key = jwt_secrets.get("private_key", PRIVATE_KEY)
+        self.__public_key = jwt_secrets.get("public_key", PUBLIC_KEY)
+        self.__access_token_expire_minutes = jwt_secrets.get("access_token_expire_minutes", 
+                                                           settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        self.__refresh_token_expire_days = jwt_secrets.get("refresh_token_expire_days", 
+                                                         settings.REFRESH_TOKEN_EXPIRE_DAYS)
+        
         self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
     @staticmethod
@@ -146,9 +155,9 @@ class AuthService:
 
             now = datetime.now(timezone.utc)
             if is_refresh_token:
-                expire = payload.pop("expire", now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
+                expire = payload.pop("expire", now + timedelta(days=self.__refresh_token_expire_days))
             else:
-                expire = payload.pop("expire", now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+                expire = payload.pop("expire", now + timedelta(minutes=self.__access_token_expire_minutes))
             payload['exp'] = payload.get('exp', int(expire.timestamp()))
             payload['iss'] = settings.JWT_ISSUER
 

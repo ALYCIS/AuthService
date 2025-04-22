@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  redis-service:
+    image: redis-secure:${TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.redis
+    user: "1000:1000"
+    volumes:
+      - redis-data:/data
+      - redis-config:/usr/local/etc/redis
+    command: redis-server /usr/local/etc/redis/redis.conf
+    environment:
+      - DEBUG=0
+    networks:
+      - redis-network
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+volumes:
+  redis-data:
+  redis-config:
+
+networks:
+  redis-network:
+    driver: overlay
+    internal: true

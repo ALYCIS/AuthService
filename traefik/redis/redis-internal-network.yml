@@ -1,0 +1,20 @@
+version: '3.8'
+
+# Configuration du réseau interne pour Redis
+# Ce réseau est optimisé pour les communications sécurisées entre services
+
+networks:
+  redis-network:
+    driver: overlay
+    internal: true
+    attachable: true
+    driver_opts:
+      encrypted: "true"
+    ipam:
+      driver: default
+      config:
+        - subnet: "10.10.30.0/24"
+    labels:
+      com.authservice.description: "Réseau interne sécurisé pour Redis"
+      com.authservice.environment: "${ENV:-production}"
+      com.authservice.created: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
