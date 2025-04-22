@@ -307,19 +307,29 @@ deploy-all-secure: clean-volume clean build-secure-images copy-certs-secure setu
 	@docker stack services $(STACK_NAME)
 	@echo "Application déployée avec succès sur https://auth.appsolutions224.com/docs#/"
 
-# Copie des certificats pour les conteneurs sécurisés
-copy-certs-secure: certs
-	@echo "$(YELLOW)Copie des certificats pour les conteneurs sécurisés...$(NC)"
+# Copie des certificats Vault
+copy-certs-vault: certs-vault
+	@echo "$(YELLOW)Copie des certificats pour Vault...$(NC)"
 	@docker run --rm -v vault-config:/target -v $(PWD)/certs:/source alpine \
 		sh -c "mkdir -p /target/tls && cp /source/vault-ca.pem /target/tls/ca.pem && \
 		cp /source/vault-server.pem /target/tls/tls.crt && \
 		cp /source/vault-server-key.pem /target/tls/tls.key && \
 		chmod 644 /target/tls/ca.pem /target/tls/tls.crt && chmod 600 /target/tls/tls.key"
+	@echo "$(GREEN)Certificats Vault copiés avec succès!$(NC)"
+
+# Copie des certificats Redis
+copy-certs-redis: certs-redis
+	@echo "$(YELLOW)Copie des certificats pour Redis...$(NC)"
 	@docker run --rm -v redis-config:/target -v $(PWD)/certs:/source alpine \
 		sh -c "mkdir -p /target/tls && cp /source/redis-ca.pem /target/tls/ca.crt && \
 		cp /source/redis-server.pem /target/tls/redis.crt && \
 		cp /source/redis-server-key.pem /target/tls/redis.key && \
 		chmod 644 /target/tls/ca.crt /target/tls/redis.crt && chmod 600 /target/tls/redis.key"
+	@echo "$(GREEN)Certificats Redis copiés avec succès!$(NC)"
+
+# Copie de tous les certificats sécurisés
+copy-certs-secure: copy-certs-vault copy-certs-redis
+	@echo "$(GREEN)Tous les certificats copiés avec succès!$(NC)"
 
 # Par défaut, afficher l'aide
 default: help
