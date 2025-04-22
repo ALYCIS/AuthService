@@ -17,4 +17,4 @@ networks:
     labels:
       com.authservice.description: "Réseau interne sécurisé pour Redis"
       com.authservice.environment: "${ENV:-production}"
-      com.authservice.created: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      com.authservice.created: "$$(date -u +%Y-%m-%dT%H:%M:%SZ)"
