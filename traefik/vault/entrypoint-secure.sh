@@ -3,7 +3,7 @@ set -e
 
 # Vérification de sécurité - refus d'exécution en root
 if [ "$(id -u)" = "0" ]; then
-    echo "ERREUR : Ce conteneur doit tourner en non-root (UID 1000)" >&2
+    echo "ERREUR : Ce conteneur doit tourner en non-root (UID 1001)" >&2
     exit 1
 fi
 
@@ -11,6 +11,7 @@ fi
 if [ -d "/vault/config/tls" ]; then
     if [ ! -r "/vault/config/tls/tls.crt" ] || [ ! -r "/vault/config/tls/tls.key" ]; then
         echo "AVERTISSEMENT : Permissions insuffisantes sur les certificats TLS" >&2
+        # Continuer malgré l'avertissement
     fi
 fi
 

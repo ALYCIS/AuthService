@@ -110,8 +110,18 @@ deploy-redis: setup-networks copy-certs-redis
 	@echo "$(GREEN)Redis déployé avec succès!$(NC)"
 	@docker stack services redis
 
+# Initialisation des volumes avec les bonnes permissions
+init-vault-volumes:
+	@echo "$(YELLOW)Initialisation des volumes Vault avec les bonnes permissions...$(NC)"
+	@docker volume rm vault-config vault-file 2>/dev/null || true
+	@docker volume create vault-config
+	@docker volume create vault-file
+	@docker run --rm -v vault-config:/vault/config alpine sh -c "mkdir -p /vault/config/tls && chmod -R 777 /vault/config"
+	@docker run --rm -v vault-file:/vault/file alpine sh -c "chmod -R 777 /vault/file"
+	@echo "$(GREEN)Volumes Vault initialisés avec succès!$(NC)"
+
 # Déploiement de Vault (manuel)
-deploy-vault: setup-networks copy-certs-vault build-vault
+deploy-vault: setup-networks init-vault-volumes copy-certs-vault build-vault
 	@echo "$(YELLOW)Déploiement de Vault...$(NC)"
 	@cd traefik/vault && docker stack deploy -c deploy.yml vault
 	@echo "$(GREEN)Vault déployé avec succès!$(NC)"
@@ -318,11 +328,12 @@ deploy-all-secure: clean-volume clean build-secure-images copy-certs-secure setu
 # Copie des certificats Vault
 copy-certs-vault: certs-vault
 	@echo "$(YELLOW)Copie des certificats pour Vault...$(NC)"
-	@docker run --rm -v vault-config:/target -v $(PWD)/certificates/vault:/source alpine \
-		sh -c "mkdir -p /target/tls && cp /source/vault-ca.crt /target/tls/ca.pem && \
-		cp /source/vault-server.crt /target/tls/tls.crt && \
-		cp /source/vault-server.key /target/tls/tls.key && \
-		chmod 644 /target/tls/ca.pem /target/tls/tls.crt && chmod 600 /target/tls/tls.key"
+	@docker run --rm -v vault-config:/vault/config -v $(PWD)/certificates/vault:/source alpine \
+		sh -c "mkdir -p /vault/config/tls && cp /source/vault-ca.crt /vault/config/tls/ca.pem && \
+		cp /source/vault-server.crt /vault/config/tls/tls.crt && \
+		cp /source/vault-server.key /vault/config/tls/tls.key && \
+		chmod 644 /vault/config/tls/ca.pem /vault/config/tls/tls.crt && chmod 600 /vault/config/tls/tls.key && \
+		chmod -R 777 /vault/config/tls"
 	@echo "$(GREEN)Certificats Vault copiés avec succès!$(NC)"
 
 # Copie des certificats Redis
