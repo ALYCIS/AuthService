@@ -3,9 +3,6 @@ version: '3.8'
 services:
   redis-service:
     image: redis-secure:${TAG:-latest}
-    build:
-      context: .
-      dockerfile: Dockerfile.redis
     user: "1000:1000"
     volumes:
       - redis-data:/data

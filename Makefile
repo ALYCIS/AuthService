@@ -111,7 +111,7 @@ deploy-redis: setup-networks copy-certs-redis
 	@docker stack services redis
 
 # Déploiement de Vault (manuel)
-deploy-vault: setup-networks copy-certs-vault
+deploy-vault: setup-networks copy-certs-vault build-vault
 	@echo "$(YELLOW)Déploiement de Vault...$(NC)"
 	@cd traefik/vault && docker stack deploy -c deploy.yml vault
 	@echo "$(GREEN)Vault déployé avec succès!$(NC)"
@@ -289,13 +289,21 @@ certs-info:
 # Cibles pour les images sécurisées
 build-secure-images: build-vault-secure build-redis-secure
 
+# Construction de l'image Docker pour Vault
+build-vault:
+	@echo "$(YELLOW)Construction de l'image Docker vault-secure:latest...$(NC)"
+	@cd traefik/vault && docker build -t vault-secure:latest -f Dockerfile.vault .
+	@echo "$(GREEN)Image Docker vault-secure:latest construite avec succès!$(NC)"
+
 build-vault-secure:
-	@echo "$(YELLOW)Construction de l'image Vault sécurisée...$(NC)"
-	@cd traefik/vault && docker build -t vault-secure -f Dockerfile.vault .
+	@echo "$(YELLOW)Construction de l'image Docker vault-secure:latest...$(NC)"
+	@cd traefik/vault && docker build -t vault-secure:latest -f Dockerfile.vault .
+	@echo "$(GREEN)Image Docker vault-secure:latest construite avec succès!$(NC)"
 
 build-redis-secure:
-	@echo "$(YELLOW)Construction de l'image Redis sécurisée...$(NC)"
-	@cd traefik/redis && docker build -t redis-secure -f Dockerfile.redis .
+	@echo "$(YELLOW)Construction de l'image Docker redis-secure:latest...$(NC)"
+	@cd traefik/redis && docker build -t redis-secure:latest -f Dockerfile.redis .
+	@echo "$(GREEN)Image Docker redis-secure:latest construite avec succès!$(NC)"
 
 # Déploiement sécurisé complet (pour référence, mais non utilisé)
 deploy-all-secure: clean-volume clean build-secure-images copy-certs-secure setup-networks setup-mtls-certs setup-volumes deploy-traefik deploy-redis deploy-vault deploy-auth

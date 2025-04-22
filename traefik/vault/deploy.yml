@@ -3,9 +3,6 @@ version: '3.8'
 services:
   vault:
     image: vault-secure:${TAG:-latest}
-    build:
-      context: .
-      dockerfile: Dockerfile.vault
     user: "1000:1000"
     cap_add:
       - IPC_LOCK
