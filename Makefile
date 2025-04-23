@@ -10,6 +10,13 @@ TRAEFIK_STACK := traefik
 JWT_SECRET_STACK := auth_jwt_private_key
 CERT_DIR := ./certificates
 
+# Variables pour les secrets Vault
+VAULT_CA_SECRET := vault_ca_crt
+VAULT_SERVER_CRT_SECRET := vault_server_crt
+VAULT_SERVER_KEY_SECRET := vault_server_key
+VAULT_INTERNAL_CRT_SECRET := vault_internal_crt
+VAULT_INTERNAL_KEY_SECRET := vault_internal_key
+
 # Couleurs pour les messages
 GREEN := \033[0;32m
 YELLOW := \033[1;33m
@@ -120,8 +127,23 @@ init-vault-volumes:
 	@docker run --rm -v vault-file:/vault/file alpine sh -c "chmod -R 777 /vault/file"
 	@echo "$(GREEN)Volumes Vault initialisés avec succès!$(NC)"
 
+# Création des secrets Docker pour Vault
+create-vault-secrets: certs-vault
+	@echo "$(YELLOW)Création des secrets Docker pour Vault...$(NC)"
+	@docker secret rm $(VAULT_CA_SECRET) 2>/dev/null || true
+	@docker secret rm $(VAULT_SERVER_CRT_SECRET) 2>/dev/null || true
+	@docker secret rm $(VAULT_SERVER_KEY_SECRET) 2>/dev/null || true
+	@docker secret rm $(VAULT_INTERNAL_CRT_SECRET) 2>/dev/null || true
+	@docker secret rm $(VAULT_INTERNAL_KEY_SECRET) 2>/dev/null || true
+	@cat $(CERT_DIR)/vault/vault-ca.crt | docker secret create $(VAULT_CA_SECRET) -
+	@cat $(CERT_DIR)/vault/vault-server.crt | docker secret create $(VAULT_SERVER_CRT_SECRET) -
+	@cat $(CERT_DIR)/vault/vault-server.key | docker secret create $(VAULT_SERVER_KEY_SECRET) -
+	@cat $(CERT_DIR)/vault/vault-internal.crt | docker secret create $(VAULT_INTERNAL_CRT_SECRET) -
+	@cat $(CERT_DIR)/vault/vault-internal.key | docker secret create $(VAULT_INTERNAL_KEY_SECRET) -
+	@echo "$(GREEN)Secrets Docker pour Vault créés avec succès!$(NC)"
+
 # Déploiement de Vault (manuel)
-deploy-vault: setup-networks init-vault-volumes copy-certs-vault build-vault
+deploy-vault: setup-networks certs-vault create-vault-secrets build-vault
 	@echo "$(YELLOW)Déploiement de Vault...$(NC)"
 	@cd traefik/vault && docker stack deploy -c deploy.yml vault
 	@echo "$(GREEN)Vault déployé avec succès!$(NC)"

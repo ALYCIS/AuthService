@@ -6,7 +6,6 @@ services:
     cap_add:
       - IPC_LOCK
     volumes:
-      - vault-config:/vault/config
       - vault-file:/vault/file
     ports:
       - "8200:7200"  # Port HTTP/HTTPS
@@ -15,7 +14,18 @@ services:
       - VAULT_API_ADDR=https://0.0.0.0:8200
       # Configuration avec deux listeners distincts : un pour chaque réseau
       - |
-        VAULT_LOCAL_CONFIG={"listener": {"tcp": [{"address": "0.0.0.0:7200", "tls_cert_file": "/vault/config/tls/tls.crt", "tls_key_file": "/vault/config/tls/tls.key", "tls_client_ca_file": "/vault/config/tls/ca.pem", "tls_require_and_verify_client_cert": false}, {"address": "0.0.0.0:7201", "tls_cert_file": "/vault/config/tls/tls.crt", "tls_key_file": "/vault/config/tls/tls.key", "tls_client_ca_file": "/vault/config/tls/ca.pem", "tls_require_and_verify_client_cert": true}]}, "storage": {"file": {"path": "/vault/file"}}, "default_lease_ttl": "168h", "max_lease_ttl": "720h"}
+        VAULT_LOCAL_CONFIG={"listener": {"tcp": [{"address": "0.0.0.0:7200", "tls_cert_file": "/run/secrets/vault_server_crt", "tls_key_file": "/run/secrets/vault_server_key", "tls_client_ca_file": "/run/secrets/vault_ca_crt", "tls_require_and_verify_client_cert": false}, {"address": "0.0.0.0:7201", "tls_cert_file": "/run/secrets/vault_internal_crt", "tls_key_file": "/run/secrets/vault_internal_key", "tls_client_ca_file": "/run/secrets/vault_ca_crt", "tls_require_and_verify_client_cert": true}]}, "storage": {"file": {"path": "/vault/file"}}, "default_lease_ttl": "168h", "max_lease_ttl": "720h"}
+    secrets:
+      - source: vault_ca_crt
+        target: vault_ca_crt
+      - source: vault_server_crt
+        target: vault_server_crt
+      - source: vault_server_key
+        target: vault_server_key
+      - source: vault_internal_crt
+        target: vault_internal_crt
+      - source: vault_internal_key
+        target: vault_internal_key
     networks:
       - traefik-public    # Pour l'accès web via Traefik (port 7200)
       - vault-internal    # Pour les communications TLS entre services (port 7201)
@@ -26,22 +36,32 @@ services:
         delay: 10s
       restart_policy:
         condition: on-failure
-        max_attempts: 3
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 512M
-        reservations:
-          cpus: '0.1'
-          memory: 128M
-
-volumes:
-  vault-config:
-  vault-file:
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.vault.rule=Host(`vault.appsolutions224.com`)"
+        - "traefik.http.routers.vault.entrypoints=websecure"
+        - "traefik.http.routers.vault.tls=true"
+        - "traefik.http.services.vault.loadbalancer.server.port=7200"
+        - "traefik.docker.network=traefik-public"
 
 networks:
   traefik-public:
     external: true
   vault-internal:
-    driver: overlay
-    internal: true
+    external: true
+
+volumes:
+  vault-file:
+    driver: local
+
+secrets:
+  vault_ca_crt:
+    external: true
+  vault_server_crt:
+    external: true
+  vault_server_key:
+    external: true
+  vault_internal_crt:
+    external: true
+  vault_internal_key:
+    external: true
