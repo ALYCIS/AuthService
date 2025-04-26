@@ -1,0 +1,48 @@
+version: '3.8'
+
+# Stack dédié à la création des réseaux pour l'infrastructure
+# Ce stack doit être déployé avant tous les autres
+
+networks:
+  # Réseau public pour Traefik
+  traefik-public:
+    driver: overlay
+    attachable: true
+    driver_opts:
+      encrypted: "true"
+    labels:
+      com.authservice.description: "Réseau public pour Traefik"
+      com.authservice.environment: "${ENV:-production}"
+      com.authservice.created: "${CREATED_DATE:-2025-04-23}"
+
+  # Réseau interne pour Redis
+  redis-network:
+    driver: overlay
+    internal: true
+    attachable: true
+    driver_opts:
+      encrypted: "true"
+    ipam:
+      driver: default
+      config:
+        - subnet: "10.10.20.0/24"
+    labels:
+      com.authservice.description: "Réseau interne sécurisé pour Redis"
+      com.authservice.environment: "${ENV:-production}"
+      com.authservice.created: "${CREATED_DATE:-2025-04-23}"
+
+  # Réseau interne pour Vault
+  vault-internal:
+    driver: overlay
+    internal: true
+    attachable: true
+    driver_opts:
+      encrypted: "true"
+    ipam:
+      driver: default
+      config:
+        - subnet: "10.10.30.0/24"
+    labels:
+      com.authservice.description: "Réseau interne sécurisé pour Vault"
+      com.authservice.environment: "${ENV:-production}"
+      com.authservice.created: "${CREATED_DATE:-2025-04-23}"

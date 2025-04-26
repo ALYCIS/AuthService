@@ -31,6 +31,15 @@ services:
       - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
       - "--certificatesresolvers.letsencrypt.acme.email=alyhabcis@gmail.com"
       - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.letsencrypt.acme.caserver=https://acme-v02.api.letsencrypt.org/directory"
+      # Paramètres pour éviter le rate limit
+      - "--certificatesresolvers.letsencrypt.acme.preferredchain=ISRG Root X1"
+      - "--certificatesresolvers.letsencrypt.acme.keytype=EC384"
+      # Staging pour les tests (à commenter en production)
+      # - "--certificatesresolvers.letsencrypt-staging.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory"
+      # - "--certificatesresolvers.letsencrypt-staging.acme.email=alyhabcis@gmail.com"
+      # - "--certificatesresolvers.letsencrypt-staging.acme.storage=/letsencrypt/acme-staging.json"
+      # - "--certificatesresolvers.letsencrypt-staging.acme.httpchallenge.entrypoint=web"
     ports:
       - "80:80"
       - "443:443"
@@ -110,3 +119,8 @@ networks:
 
 volumes:
   traefik-certificates:
+    driver: local
+    driver_opts:
+      type: none
+      device: ${PWD}/traefik/letsencrypt
+      o: bind

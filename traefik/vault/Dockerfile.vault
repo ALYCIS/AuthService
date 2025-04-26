@@ -3,12 +3,17 @@ FROM hashicorp/vault:latest
 # Création d'un utilisateur non-root
 RUN addgroup -g 1001 vaultgroup && \
     adduser -u 1001 -G vaultgroup -D vaultuser && \
-    mkdir -p /vault/file /vault/config/tls && \
-    chown -R vaultuser:vaultgroup /vault
+    mkdir -p /vault/file /vault/config /vault/logs && \
+    touch /vault/config/local.json && \
+    chown -R vaultuser:vaultgroup /vault && \
+    chmod -R 755 /vault
 
 # Script de vérification de sécurité
 COPY entrypoint-secure.sh /usr/local/bin/entrypoint-secure.sh
 RUN chmod +x /usr/local/bin/entrypoint-secure.sh
+
+# Définir la variable d'environnement pour éviter les tentatives de chown
+ENV VAULT_SKIP_CHOWN=true
 
 USER vaultuser
 ENTRYPOINT ["/usr/local/bin/entrypoint-secure.sh"]

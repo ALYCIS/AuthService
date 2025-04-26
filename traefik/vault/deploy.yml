@@ -12,6 +12,7 @@ services:
       - "8201:7201"  # Port de cluster
     environment:
       - VAULT_API_ADDR=https://0.0.0.0:8200
+      - VAULT_SKIP_CHOWN=true
       # Configuration avec deux listeners distincts : un pour chaque réseau
       - |
         VAULT_LOCAL_CONFIG={"listener": {"tcp": [{"address": "0.0.0.0:7200", "tls_cert_file": "/run/secrets/vault_server_crt", "tls_key_file": "/run/secrets/vault_server_key", "tls_client_ca_file": "/run/secrets/vault_ca_crt", "tls_require_and_verify_client_cert": false}, {"address": "0.0.0.0:7201", "tls_cert_file": "/run/secrets/vault_internal_crt", "tls_key_file": "/run/secrets/vault_internal_key", "tls_client_ca_file": "/run/secrets/vault_ca_crt", "tls_require_and_verify_client_cert": true}]}, "storage": {"file": {"path": "/vault/file"}}, "default_lease_ttl": "168h", "max_lease_ttl": "720h"}

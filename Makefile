@@ -84,10 +84,10 @@ setup-networks:
 	@docker network ls | grep traefik-public > /dev/null || (echo "$(YELLOW)Création du réseau traefik-public...$(NC)" && docker network create --driver=overlay --attachable traefik-public)
 
 	@echo "$(YELLOW)Vérification du réseau redis-network...$(NC)"
-	@docker network ls | grep redis-network > /dev/null || (echo "$(YELLOW)Création du réseau redis-network...$(NC)" && docker stack deploy -c traefik/redis/redis-internal-network.yml redis-net)
+	@docker network ls | grep redis-network > /dev/null || (echo "$(YELLOW)Création du réseau redis-network...$(NC)" && docker network create --driver=overlay --attachable --internal --opt encrypted=true --subnet=10.10.20.0/24 redis-network)
 
 	@echo "$(YELLOW)Vérification du réseau vault-internal...$(NC)"
-	@docker network ls | grep vault-internal > /dev/null || (echo "$(YELLOW)Création du réseau vault-internal...$(NC)" && docker stack deploy -c traefik/vault/vault-internal-network.yml vault-net)
+	@docker network ls | grep vault-internal > /dev/null || (echo "$(YELLOW)Création du réseau vault-internal...$(NC)" && docker network create --driver=overlay --attachable --internal --opt encrypted=true --subnet=10.10.30.0/24 vault-internal)
 
 	@echo "$(GREEN)Réseaux configurés avec succès!$(NC)"
 
