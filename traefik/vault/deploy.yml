@@ -2,39 +2,23 @@ version: '3.8'
 
 services:
   vault:
-    image: vault-secure:${TAG:-latest}
+    image: hashicorp/vault:latest
     cap_add:
       - IPC_LOCK
     volumes:
       - vault-file:/vault/file
     ports:
-      - "8200:7200"  # Port HTTP/HTTPS
-      - "8201:7201"  # Port de cluster
+      - "8200:8200"  # Port HTTP
     environment:
-      - VAULT_API_ADDR=https://0.0.0.0:8200
-      - VAULT_SKIP_CHOWN=true
-      # Configuration avec deux listeners distincts : un pour chaque réseau
-      - |
-        VAULT_LOCAL_CONFIG={"listener": {"tcp": [{"address": "0.0.0.0:7200", "tls_cert_file": "/run/secrets/vault_server_crt", "tls_key_file": "/run/secrets/vault_server_key", "tls_client_ca_file": "/run/secrets/vault_ca_crt", "tls_require_and_verify_client_cert": false}, {"address": "0.0.0.0:7201", "tls_cert_file": "/run/secrets/vault_internal_crt", "tls_key_file": "/run/secrets/vault_internal_key", "tls_client_ca_file": "/run/secrets/vault_ca_crt", "tls_require_and_verify_client_cert": true}]}, "storage": {"file": {"path": "/vault/file"}}, "default_lease_ttl": "168h", "max_lease_ttl": "720h"}
-    secrets:
-      - source: vault_ca_crt
-        target: vault_ca_crt
-      - source: vault_server_crt
-        target: vault_server_crt
-      - source: vault_server_key
-        target: vault_server_key
-      - source: vault_internal_crt
-        target: vault_internal_crt
-      - source: vault_internal_key
-        target: vault_internal_key
+      - VAULT_DEV_ROOT_TOKEN_ID=myroot
+      - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
+      - VAULT_ADDR=http://0.0.0.0:8200
+    command: server
     networks:
-      - traefik-public    # Pour l'accès web via Traefik (port 7200)
-      - vault-internal    # Pour les communications TLS entre services (port 7201)
+      - traefik-public
+      - vault-internal
     deploy:
       replicas: 1
-      update_config:
-        parallelism: 1
-        delay: 10s
       restart_policy:
         condition: on-failure
       labels:
@@ -42,7 +26,7 @@ services:
         - "traefik.http.routers.vault.rule=Host(`vault.appsolutions224.com`)"
         - "traefik.http.routers.vault.entrypoints=websecure"
         - "traefik.http.routers.vault.tls=true"
-        - "traefik.http.services.vault.loadbalancer.server.port=7200"
+        - "traefik.http.services.vault.loadbalancer.server.port=8200"
         - "traefik.docker.network=traefik-public"
 
 networks:
